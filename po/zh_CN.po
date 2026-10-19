@@ -1813,6 +1813,17 @@ msgstr ""
 msgid "Window title or class"
 msgstr "窗口标题或类"
 
+msgid "Language:"
+msgstr "语言:"
+
+msgid "System default"
+msgstr "系统默认"
+
+msgid ""
+"The language of the AutoKey windows. The change applies after AutoKey "
+"restarts."
+msgstr "AutoKey 窗口的语言。更改将在 AutoKey 重启后生效。"
+
 #~ msgid "A desktop automation utility for Linux and X11."
 #~ msgstr "适用于 Linux 和 X11 的桌面自动化工具。"
 

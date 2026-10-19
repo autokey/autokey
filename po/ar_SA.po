@@ -1836,6 +1836,17 @@ msgstr ""
 msgid "Window title or class"
 msgstr "عنوان النافذة أو فئتها"
 
+msgid "Language:"
+msgstr "اللغة:"
+
+msgid "System default"
+msgstr "افتراضي النظام"
+
+msgid ""
+"The language of the AutoKey windows. The change applies after AutoKey "
+"restarts."
+msgstr "لغة نوافذ AutoKey. يسري التغيير بعد إعادة تشغيل AutoKey."
+
 #~ msgid "A desktop automation utility for Linux and X11."
 #~ msgstr "أداة لأتمتة سطح المكتب على لينكس وX11."
 
