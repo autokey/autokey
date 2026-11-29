@@ -777,7 +777,8 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
 
     def send_mouse_click_relative(self, xoff, yoff, button):
         x, y = self._require_mouse_location()
-        self.send_mouse_click(x+xoff, y+yoff, button)
+        #  The sum is a screen position, so it is not relative to a window.
+        self.send_mouse_click(x+xoff, y+yoff, button, False)
 
     @queue_method(queue)
     def clear_held_keys(self):
