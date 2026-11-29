@@ -716,6 +716,27 @@ def test_send_mouse_click_relative_raises_without_a_location():
     interface.send_mouse_click.assert_not_called()
 
 
+def test_send_mouse_click_relative_clicks_at_the_offset_from_the_pointer(monkeypatch):
+    """
+    Run the queued click for real: a mocked send_mouse_click() would not notice
+    a call with the wrong arguments, which only fails on the queue's thread (#1351).
+    """
+    interface = _make_interface()
+    interface.mouse_location = MagicMock(return_value=[100, 200])
+    monkeypatch.setattr(uinput_interface.time, "sleep", lambda seconds: None)
+    pending = uinput_interface.UInputInterface.queue
+    while not pending.empty():
+        pending.get_nowait()
+
+    interface.send_mouse_click_relative(5, -10, Button.LEFT)
+    method, args = pending.get_nowait()
+    method(*args)
+
+    interface._move_cursor_now.assert_called_once_with(105, 190, False)
+    written = [c.args[2] for c in interface.ui.write.call_args_list if c.args[0] == e.EV_KEY]
+    assert written == [1, 0]
+
+
 def test_relative_mouse_location_returns_none_without_a_location():
     interface = _make_interface()
     interface.mediator = MagicMock()
