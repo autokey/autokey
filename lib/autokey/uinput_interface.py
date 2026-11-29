@@ -622,6 +622,12 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
         self.ui.write(e.EV_KEY, keycode, 0)
         self.syn_raw()
 
+    def _click_at_pointer_now(self, button: Button):
+        #  Click wherever the pointer is, without asking the desktop where that is. Selection
+        #  paste calls this on the UI's main thread, and on KDE a reply from KWin does not
+        #  arrive while that thread waits for it (#1352).
+        self._send_mouse_click_now(None, None, button, False)
+
     @queue_method(queue)
     def mouse_press(self, xCoord, yCoord, button):
         #  No coordinates means "press wherever the pointer already is".

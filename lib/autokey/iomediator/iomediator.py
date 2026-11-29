@@ -533,9 +533,7 @@ class IoMediator(threading.Thread):
         if backup is None:
             logger.warning("Tried to backup the X PRIMARY selection content, but got None instead of a string.")
         self.clipboard.selection = string
-        #  Without a location the middle click happens wherever the pointer is.
-        x, y = self.interface.mouse_location() or (None, None)
-        # _send_mouse_click_now(), not the queued send_mouse_click(): this
+        # _click_at_pointer_now(), not the queued send_mouse_click(): this
         # method itself runs synchronously on the X interface's own
         # __eventLoop consumer thread (invoked from handle_keypress()'s
         # processing of the hotkey that triggered this phrase), so a
@@ -547,7 +545,7 @@ class IoMediator(threading.Thread):
         # Confirmed live (AcreetionOS/XLibre): no delay before the
         # restore fixes this, since the enqueued click is never given a
         # chance to run at all until the wait itself returns first.
-        self.interface._send_mouse_click_now(x, y, Button.MIDDLE, False)
+        self.interface._click_at_pointer_now(Button.MIDDLE)
         self.__restore_clipboard_selection(backup)
 
     def __restore_clipboard_selection(self, backup: str):

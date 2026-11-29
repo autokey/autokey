@@ -244,7 +244,7 @@ def test_send_string_selection_clicks_synchronously_not_via_the_queue():
     the backup content instead of the intended string, no matter how
     long a delay was inserted before the restore, since the enqueued
     task was never given a chance to run at all. Fixed by calling the
-    non-queued _send_mouse_click_now() directly instead, mirroring the
+    non-queued path (_click_at_pointer_now()) instead, mirroring the
     existing move_cursor()/_move_cursor_now() split in
     uinput_interface.py for the identical reason.
     """
@@ -253,19 +253,45 @@ def test_send_string_selection_clicks_synchronously_not_via_the_queue():
     mediator.interface = unittest.mock.Mock(mouse_location=lambda: (1, 2))
     with unittest.mock.patch.object(IoMediator, "_wait_responsively"):
         mediator._send_string_selection("some text")
-    mediator.interface._send_mouse_click_now.assert_called_once_with(1, 2, Button.MIDDLE, False)
+    mediator.interface._click_at_pointer_now.assert_called_once_with(Button.MIDDLE)
     mediator.interface.send_mouse_click.assert_not_called()
 
 
-def test_send_string_selection_clicks_in_place_without_a_mouse_location():
-    """Issue #1347: an unavailable location must not abort the paste or leave the selection overwritten."""
+def test_send_string_selection_on_uinput_never_asks_for_the_mouse_location(monkeypatch):
+    """
+    Issue #1352: this runs on the UI's main thread, where KWin's reply cannot
+    arrive, so the paste must not depend on any answer from the desktop.
+    """
+    from autokey import uinput_interface
+
+    interface = uinput_interface.UInputInterface.__new__(uinput_interface.UInputInterface)
+    interface.btn_map = {Button.MIDDLE: (274, 0x90003)}
+    interface.ui = MagicMock()
+    interface.syn_raw = MagicMock()
+    interface.mediator = MagicMock()
+    interface.mouse_location = MagicMock(side_effect=AssertionError("must not be called"))
+    monkeypatch.setattr(uinput_interface.time, "sleep", lambda seconds: None)
     mediator = IoMediator.__new__(IoMediator)
     mediator.clipboard = unittest.mock.Mock(selection="backup text")
-    mediator.interface = unittest.mock.Mock(mouse_location=lambda: None)
+    mediator.interface = interface
+
     with unittest.mock.patch.object(IoMediator, "_wait_responsively"):
         mediator._send_string_selection("some text")
-    mediator.interface._send_mouse_click_now.assert_called_once_with(None, None, Button.MIDDLE, False)
+
+    assert not interface.mediator.windowInterface.method_calls
+    events = [c.args[1:] for c in interface.ui.write.call_args_list if c.args[1] == 274]
+    assert events == [(274, 1), (274, 0)]
     assert mediator.clipboard.selection == "backup text"
+
+
+def test_x11_click_at_pointer_clicks_at_the_pointer_location():
+    from autokey.interface import XInterfaceBase
+
+    interface = unittest.mock.Mock(mouse_location=lambda: [12, 34])
+
+    XInterfaceBase._click_at_pointer_now(interface, Button.MIDDLE)
+
+    interface._send_mouse_click_now.assert_called_once_with(12, 34, Button.MIDDLE, False)
 
 
 def test_reapply_modifiers_does_not_press_released_modifiers():
