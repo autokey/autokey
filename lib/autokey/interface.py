@@ -544,6 +544,11 @@ class XInterfaceBase(threading.Thread, AbstractMouseInterface):
 
         self.__flush()
 
+    def _click_at_pointer_now(self, button):
+        #  Not queued, for the same reason as _send_mouse_click_now().
+        x, y = self.mouse_location()
+        self._send_mouse_click_now(x, y, button, False)
+
     @queue_method(queue)
     def mouse_press(self, xCoord, yCoord, button):
         focus = self.localDisplay.get_input_focus().focus
