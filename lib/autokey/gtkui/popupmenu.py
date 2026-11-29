@@ -98,12 +98,17 @@ class PopupMenu(Gtk.Menu):
 
     def show_on_desktop(self):
         def position_popup(menu, x, y, user_data):
-            (x,y) = self.service.mediator.interface.mouse_location()
+            (x, y) = location
             logger.debug(f"Placing popup at Mouse postition: X:{x} Y:{y}")
             return (x,y, True)
         Gdk.threads_enter()
         time.sleep(0.2)
-        self.popup(None, None, position_popup, 0, 1, 0)
+        location = self.service.mediator.interface.mouse_location()
+        if location is None:
+            logger.warning("Mouse location unavailable; letting GTK place the popup menu")
+            self.popup(None, None, None, 0, 1, 0)
+        else:
+            self.popup(None, None, position_popup, 0, 1, 0)
         Gdk.threads_leave()
 
     def remove_from_desktop(self):
