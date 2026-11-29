@@ -257,6 +257,17 @@ def test_send_string_selection_clicks_synchronously_not_via_the_queue():
     mediator.interface.send_mouse_click.assert_not_called()
 
 
+def test_send_string_selection_clicks_in_place_without_a_mouse_location():
+    """Issue #1347: an unavailable location must not abort the paste or leave the selection overwritten."""
+    mediator = IoMediator.__new__(IoMediator)
+    mediator.clipboard = unittest.mock.Mock(selection="backup text")
+    mediator.interface = unittest.mock.Mock(mouse_location=lambda: None)
+    with unittest.mock.patch.object(IoMediator, "_wait_responsively"):
+        mediator._send_string_selection("some text")
+    mediator.interface._send_mouse_click_now.assert_called_once_with(None, None, Button.MIDDLE, False)
+    assert mediator.clipboard.selection == "backup text"
+
+
 def test_reapply_modifiers_does_not_press_released_modifiers():
     """
     Regression test for #1226: _reapply_modifiers() must not press anything.

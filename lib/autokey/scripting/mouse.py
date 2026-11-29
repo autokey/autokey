@@ -132,8 +132,9 @@ class Mouse:
 
         :param button: the mouse button to press down
         """
-        x,y = self.interface.mouse_location()
-        self.interface.mouse_press(x,y,button)
+        #  Without a location the button is pressed wherever the pointer is.
+        x, y = self.interface.mouse_location() or (None, None)
+        self.interface.mouse_press(x, y, button)
 
     def release_button(self, button):
         """
@@ -143,8 +144,9 @@ class Mouse:
 
         :param button: the mouse button to press down
         """
-        x,y = self.interface.mouse_location()
-        self.interface.mouse_release(x,y,button)
+        #  Without a location the button is released wherever the pointer is.
+        x, y = self.interface.mouse_location() or (None, None)
+        self.interface.mouse_release(x, y, button)
 
     def select_area(self, startx, starty, endx, endy, button, scrollNumber=0, down=True, warp=True):
         """
@@ -163,7 +165,11 @@ class Mouse:
         :param warp: If True method will return cursor to the position it was at at the start of execution
         """
         #store mouse location
-        x,y = self.interface.mouse_location()
+        if warp:
+            location = self.interface.mouse_location()
+            if location is None:
+                raise RuntimeError("Mouse location unavailable: cannot restore the pointer afterwards")
+            x, y = location
         self.interface.move_cursor(startx, starty)
         self.interface.mouse_press(startx, starty, button)
         if down:
@@ -186,8 +192,8 @@ class Mouse:
 
         Usage: C{mouse.get_location()}
 
-        :return: x,y location of the mouse
-        :rtype: C{tuple(int,int)}
+        :return: x,y location of the mouse, or None if the desktop did not report it
+        :rtype: C{tuple(int,int)} or None
         """
         #minimal delay added to make sure location is correct
         time.sleep(0.05)
@@ -200,8 +206,9 @@ class Mouse:
 
         Usage: C{mouse.get_relative_location()}
         
-        :return: x,y location of the mouse relative to the top left hand corner of the window that has input focus
-        :rtype: C{tuple(int, int)}
+        :return: x,y location of the mouse relative to the top left hand corner of the window that has input focus,
+            or None if the desktop did not report the mouse location
+        :rtype: C{tuple(int, int)} or None
         """
         time.sleep(0.05)
         return self.interface.relative_mouse_location()

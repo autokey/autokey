@@ -598,7 +598,9 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
         # call chain (including the wait) unwound first. Same class of
         # bug this class's own move_cursor()/_move_cursor_now() split
         # already exists to avoid.
-        self._move_cursor_now(xCoord, yCoord, relative)
+        #  No coordinates means "click wherever the pointer already is".
+        if xCoord is not None and yCoord is not None:
+            self._move_cursor_now(xCoord, yCoord, relative)
 
         keycode = self.btn_map[button][0]
         scancode = self.btn_map[button][1]
@@ -622,7 +624,9 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
 
     @queue_method(queue)
     def mouse_press(self, xCoord, yCoord, button):
-        self._move_cursor_now(xCoord, yCoord)
+        #  No coordinates means "press wherever the pointer already is".
+        if xCoord is not None and yCoord is not None:
+            self._move_cursor_now(xCoord, yCoord)
 
         keycode = self.btn_map[button][0]
         scancode = self.btn_map[button][1]
@@ -637,22 +641,43 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
 
     @queue_method(queue)
     def mouse_release(self, xCoord, yCoord, button):
-        self._move_cursor_now(xCoord, yCoord)
+        try:
+            if xCoord is not None and yCoord is not None:
+                self._move_cursor_now(xCoord, yCoord)
+        finally:
+            #  Release even if the move failed, so the button is not left held down.
+            keycode = self.btn_map[button][0]
+            scancode = self.btn_map[button][1]
 
-        keycode = self.btn_map[button][0]
-        scancode = self.btn_map[button][1]
-
-        time.sleep(0.2)
-        self.ui.write(e.EV_MSC, e.MSC_SCAN, scancode)
-        self.ui.write(e.EV_KEY, keycode, 0)
-        self.syn_raw()
+            time.sleep(0.2)
+            self.ui.write(e.EV_MSC, e.MSC_SCAN, scancode)
+            self.ui.write(e.EV_KEY, keycode, 0)
+            self.syn_raw()
 
     # implemented in MouseReadInterface (GnomeMouseReadInterface / KdeMouseInterface)
     # def mouse_location(self):
     #     raise NotImplementedError
 
+    def _require_mouse_location(self):
+        """
+        Return the pointer location, for callers that cannot do their job without it.
+
+        :raises RuntimeError: if the desktop did not report the location
+        """
+        location = self.mouse_location()
+        if location is None:
+            raise RuntimeError("Mouse location unavailable: the desktop did not report it")
+        return location
+
     def relative_mouse_location(self, window=None):
-        mousex,mousey = self.mouse_location()
+        """
+        Return the pointer location relative to a window, or None if the desktop
+        did not report the pointer location.
+        """
+        location = self.mouse_location()
+        if location is None:
+            return None
+        mousex, mousey = location
         if window is None:
             window = self.mediator.windowInterface.get_active_window()
         winx = window.get('x')
@@ -694,7 +719,7 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
         #TODO implement relative
         if relative or relative_self:
             raise NotImplementedError
-        current_x, current_y = self.mouse_location()
+        current_x, current_y = self._require_mouse_location()
         screen_x, screen_y = self.mediator.windowInterface.get_screen_size()
         count = 0
         max_count = 1000
@@ -741,7 +766,9 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
             elif current_y > yCoord: self.ui.write(e.EV_REL, e.REL_Y, -ystep)
 
             self.syn_raw()
-            current_x, current_y = self.mouse_location()
+            #  Raising ends the walk: carrying on from a stale position would
+            #  overshoot, and callers must not click where the pointer stopped.
+            current_x, current_y = self._require_mouse_location()
 
             #prevent inf looping from bad logic
             count = count+1
@@ -749,7 +776,7 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
                 break
 
     def send_mouse_click_relative(self, xoff, yoff, button):
-        x,y = self.mouse_location()
+        x, y = self._require_mouse_location()
         self.send_mouse_click(x+xoff, y+yoff, button)
 
     @queue_method(queue)
@@ -1363,7 +1390,7 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
 
         if location_known:
             try:
-                rel_x, rel_y = self.relative_mouse_location()
+                rel_x, rel_y = self.relative_mouse_location() or (None, None)
             except Exception:
                 logger.debug(
                     "relative_mouse_location unavailable; omitting relative coords",

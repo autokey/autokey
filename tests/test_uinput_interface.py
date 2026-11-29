@@ -662,3 +662,104 @@ def test_handle_mouseclick_uses_kwin_coordinates_when_available():
 
     args = interface.mediator.handle_mouse_click.call_args[0]
     assert (args[0], args[1]) == (12, 34)
+
+
+def _make_walking_interface(*locations):
+    """An interface whose real _move_cursor_now() sees the given pointer locations in turn."""
+    interface = _make_interface()
+    del interface._move_cursor_now
+    interface.mediator = MagicMock()
+    interface.mediator.windowInterface.get_screen_size.return_value = [1920, 1080]
+    interface.supports_rel = MagicMock(return_value=True)
+    interface.mouse_location = MagicMock(side_effect=list(locations))
+    return interface
+
+
+def test_move_cursor_raises_a_clear_error_without_a_starting_location():
+    interface = _make_walking_interface(None)
+
+    with pytest.raises(RuntimeError, match="Mouse location unavailable"):
+        interface._move_cursor_now(10, 20)
+
+    interface.ui.write.assert_not_called()
+
+
+def test_move_cursor_stops_when_the_location_is_lost_during_the_walk():
+    interface = _make_walking_interface([0, 0], None)
+
+    with pytest.raises(RuntimeError, match="Mouse location unavailable"):
+        interface._move_cursor_now(500, 500)
+
+    # One step on each axis from the known start, and nothing after the location was lost.
+    assert interface.ui.write.call_count == 2
+    assert interface.mouse_location.call_count == 2
+
+
+def test_send_mouse_click_does_not_click_when_the_move_fails(monkeypatch):
+    interface = _make_walking_interface(None)
+    monkeypatch.setattr(uinput_interface.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(RuntimeError):
+        uinput_interface.UInputInterface.send_mouse_click.__wrapped__(interface, 10, 20, Button.LEFT, False)
+
+    interface.ui.write.assert_not_called()
+
+
+def test_send_mouse_click_relative_raises_without_a_location():
+    interface = _make_interface()
+    interface.mouse_location = MagicMock(return_value=None)
+    interface.send_mouse_click = MagicMock()
+
+    with pytest.raises(RuntimeError, match="Mouse location unavailable"):
+        interface.send_mouse_click_relative(5, 5, Button.LEFT)
+
+    interface.send_mouse_click.assert_not_called()
+
+
+def test_relative_mouse_location_returns_none_without_a_location():
+    interface = _make_interface()
+    interface.mediator = MagicMock()
+    interface.mouse_location = MagicMock(return_value=None)
+
+    assert interface.relative_mouse_location() is None
+    interface.mediator.windowInterface.get_active_window.assert_not_called()
+
+
+def test_handle_mouseclick_tolerates_the_relative_lookup_returning_none():
+    interface = _make_interface()
+    interface.mediator = MagicMock()
+    interface.mouse_location = MagicMock(return_value=[12, 34])
+    interface.relative_mouse_location = MagicMock(return_value=None)
+
+    with patch.object(uinput_interface.time, "sleep", lambda seconds: None):
+        uinput_interface.UInputInterface.handle_mouseclick.__wrapped__(interface, Button.LEFT)
+
+    args = interface.mediator.handle_mouse_click.call_args[0]
+    assert args[:4] == (12, 34, None, None)
+
+
+@pytest.mark.parametrize("method, args, values", [
+    ("_send_mouse_click_now", (None, None, Button.LEFT, False), [1, 0]),
+    ("mouse_press", (None, None, Button.LEFT), [1]),
+    ("mouse_release", (None, None, Button.LEFT), [0]),
+])
+def test_button_events_without_coordinates_do_not_move_the_pointer(monkeypatch, method, args, values):
+    interface = _make_interface()
+    monkeypatch.setattr(uinput_interface.time, "sleep", lambda seconds: None)
+    function = getattr(uinput_interface.UInputInterface, method)
+
+    getattr(function, "__wrapped__", function)(interface, *args)
+
+    interface._move_cursor_now.assert_not_called()
+    written = [c.args[2] for c in interface.ui.write.call_args_list if c.args[0] == e.EV_KEY]
+    assert written == values
+
+
+def test_mouse_release_releases_the_button_even_if_the_move_fails(monkeypatch):
+    interface = _make_walking_interface(None)
+    monkeypatch.setattr(uinput_interface.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(RuntimeError):
+        uinput_interface.UInputInterface.mouse_release.__wrapped__(interface, 10, 20, Button.LEFT)
+
+    interface.ui.write.assert_any_call(e.EV_KEY, 272, 0)
