@@ -42,6 +42,15 @@ class AbstractSysInterface(ABC, metaclass=ABCMeta):
     key system. (eg X11, via some underlying library like XRecord)
     """
 
+    #  Whether a modifier the user is holding also applies to the special keys and
+    #  combinations AutoKey sends. If it does, it has to be released before sending them.
+    held_modifiers_apply_to_sent_keys = False
+
+    def prepare_to_release_modifiers(self, modifiers):
+        """
+        Called before AutoKey releases modifiers the user is holding.
+        """
+
     # @abstractmethod
     # def look_up_key_string(self, key_code, shifted, num_lock, modifiers):
     #     return

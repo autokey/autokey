@@ -241,10 +241,11 @@ class IoMediator(threading.Thread):
         logger.debug("Send via event interface")
         # Held modifiers are cleared so they cannot corrupt typed text. A string
         # that only sends special keys or explicit combinations, such as
-        # "<ctrl>+<page_up>", types nothing, and releasing a modifier the user is
-        # holding just before a synthetic key makes applications drop or delay
-        # that key (#1229).
-        if IoMediator._types_characters(string):
+        # "<ctrl>+<page_up>", types nothing. On X11 it is sent unaffected by the
+        # held modifier, and releasing that modifier just before a synthetic key
+        # makes applications drop or delay the key (#1229). Where held modifiers
+        # do apply to sent keys, they must be cleared for these strings too (#1276).
+        if self.interface.held_modifiers_apply_to_sent_keys or IoMediator._types_characters(string):
             self._clear_modifiers()
         IoMediator._send_string(string, self.interface)
         self._reapply_modifiers()
@@ -383,10 +384,13 @@ class IoMediator(threading.Thread):
     def _clear_modifiers(self):
         self.releasedModifiers = []
         
-        for modifier in list(self.modifiers.keys()):
-            if self.modifiers[modifier] and modifier not in (Key.CAPSLOCK, Key.NUMLOCK):
-                self.releasedModifiers.append(modifier)
-                self.release_key(modifier)
+        held = [modifier for modifier, down in list(self.modifiers.items())
+                if down and modifier not in (Key.CAPSLOCK, Key.NUMLOCK)]
+        if held:
+            self.interface.prepare_to_release_modifiers(held)
+        for modifier in held:
+            self.releasedModifiers.append(modifier)
+            self.release_key(modifier)
 
     def _reapply_modifiers(self):
         # Deliberately does not press anything (#1226).
