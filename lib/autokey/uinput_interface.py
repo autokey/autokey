@@ -141,6 +141,10 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
     god this is complicated lol
     """
 
+    #  Physical keys are passed through to the same output device AutoKey sends from,
+    #  so a held modifier applies to everything sent after it (#1276).
+    held_modifiers_apply_to_sent_keys = True
+
     inv_map = {}
     char_map = {
         "/":"KEY_SLASH", "'":"KEY_APOSTROPHE", ",":"KEY_COMMA", ".":"KEY_DOT", ";":"KEY_SEMICOLON",
@@ -880,6 +884,15 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
     @queue_method(queue)
     def press_key(self, keyName):
         self.__press_key(keyName, True)
+
+    @queue_method(queue)
+    def prepare_to_release_modifiers(self, modifiers):
+        #  The desktop takes a Meta key pressed and released on its own as a request to open
+        #  the application launcher, and the hotkey's other key is never passed on. Tapping
+        #  Ctrl while Meta is still down prevents that.
+        if Key.LEFTMETA in modifiers or Key.RIGHTMETA in modifiers:
+            self.__press_key("KEY_LEFTCTRL", True)
+            self.__release_key("KEY_LEFTCTRL", True)
 
     @queue_method(queue)
     def release_key(self, keyName):

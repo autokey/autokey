@@ -316,10 +316,60 @@ def test_send_string_clears_held_modifiers_only_for_text(string, clears):
     and a string that types nothing has no text for the modifier to corrupt.
     """
     mediator = unittest.mock.MagicMock()
+    mediator.interface.held_modifiers_apply_to_sent_keys = False
 
     IoMediator.send_string(mediator, string)
 
     assert_that(mediator._clear_modifiers.called, is_(clears))
+
+
+@pytest.mark.parametrize("string", ["<ctrl>+<np_page_up>", "<home><enter><down>", "hello"])
+def test_send_string_clears_held_modifiers_where_they_apply_to_sent_keys(string):
+    mediator = unittest.mock.MagicMock()
+    mediator.interface.held_modifiers_apply_to_sent_keys = True
+
+    IoMediator.send_string(mediator, string)
+
+    mediator._clear_modifiers.assert_called_once_with()
+
+
+def test_only_the_uinput_interface_applies_held_modifiers_to_sent_keys():
+    from autokey.interface import AtSpiInterface, XRecordInterface
+    from autokey.uinput_interface import UInputInterface
+
+    assert UInputInterface.held_modifiers_apply_to_sent_keys
+    assert not XRecordInterface.held_modifiers_apply_to_sent_keys
+    assert not AtSpiInterface.held_modifiers_apply_to_sent_keys
+
+
+def test_held_modifier_is_released_before_a_special_key_on_uinput():
+    """
+    Issue #1276: on Wayland a hotkey's held <alt> turned <home> into <alt>+<home>.
+    """
+    from autokey import uinput_interface
+    from autokey.uinput_interface import UInputInterface
+
+    #  The module's own ecodes: another test module replaces evdev in sys.modules.
+    e = uinput_interface.e
+    interface = UInputInterface.__new__(UInputInterface)
+    interface.ui = MagicMock()
+    interface.syn_raw = MagicMock()
+    interface.inv_map = {"KEY_LEFTALT": e.KEY_LEFTALT, "KEY_HOME": e.KEY_HOME}
+    mediator = IoMediator.__new__(IoMediator)
+    mediator.interface = interface
+    mediator.modifiers = {key: False for key in MODIFIERS}
+    mediator.modifiers[Key.LEFTALT] = True
+    pending = UInputInterface.queue
+    while not pending.empty():
+        pending.get_nowait()
+
+    mediator.send_string("<home>")
+    while not pending.empty():
+        method, args = pending.get_nowait()
+        method(*args)
+
+    events = [c.args[1:] for c in interface.ui.write.call_args_list if c.args[0] == e.EV_KEY]
+    assert events == [(e.KEY_LEFTALT, 0), (e.KEY_HOME, 1), (e.KEY_HOME, 0)]
 
 
 # ---------------------------------------------------------------------------
@@ -400,3 +450,38 @@ def test_shutdown_completes_when_the_window_interface_cancel_fails():
     mediator.shutdown()
 
     mediator.join.assert_called_once_with()
+
+
+@pytest.mark.parametrize("held, expected", [
+    # Meta must not be released on its own, or the desktop opens its launcher.
+    (["LEFTMETA"], [("KEY_LEFTCTRL", 1), ("KEY_LEFTCTRL", 0), ("KEY_LEFTMETA", 0)]),
+    (["RIGHTMETA"], [("KEY_LEFTCTRL", 1), ("KEY_LEFTCTRL", 0), ("KEY_RIGHTMETA", 0)]),
+    (["LEFTALT"], [("KEY_LEFTALT", 0)]),
+    ([], []),
+])
+def test_uinput_taps_ctrl_before_releasing_a_held_meta_key(held, expected):
+    from autokey import uinput_interface
+    from autokey.uinput_interface import UInputInterface
+
+    e = uinput_interface.e
+    names = ("KEY_LEFTCTRL", "KEY_LEFTALT", "KEY_LEFTMETA", "KEY_RIGHTMETA")
+    interface = UInputInterface.__new__(UInputInterface)
+    interface.ui = MagicMock()
+    interface.syn_raw = MagicMock()
+    interface.inv_map = {name: getattr(e, name) for name in names}
+    mediator = IoMediator.__new__(IoMediator)
+    mediator.interface = interface
+    mediator.modifiers = {key: False for key in MODIFIERS}
+    for name in held:
+        mediator.modifiers[getattr(Key, name)] = True
+    pending = UInputInterface.queue
+    while not pending.empty():
+        pending.get_nowait()
+
+    mediator._clear_modifiers()
+    while not pending.empty():
+        method, args = pending.get_nowait()
+        method(*args)
+
+    events = [c.args[1:] for c in interface.ui.write.call_args_list if c.args[0] == e.EV_KEY]
+    assert events == [(getattr(e, name), value) for name, value in expected]
