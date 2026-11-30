@@ -1,0 +1,142 @@
+.\"                                      Hey, EMACS: -*- nroff -*-
+.\" Please adjust this date whenever revising the man page:
+.TH AUTOKEY-SHELL "1" "November 29, 2026"
+.\"
+.\" First parameter, NAME, should be all caps.
+.\" Second parameter, SECTION, should be 1-8, maybe w/ subsection.
+.\" Other parameters are allowed: see man(7), man(1).
+.\"
+.\" TeX users may be more comfortable with the \fB<whatever>\fR and
+.\" \fI<whatever>\fR escape sequences to invoke bold-face or italics,
+.\" respectively.
+.\"
+.\" Some roff macros for reference:
+.\" .nh        disable hyphenation
+.\" .hy        enable hyphenation
+.\" .ad l      left-justify
+.\" .ad b      justify to both left and right margins
+.\" .nf        disable filling
+.\" .fi        enable filling
+.\" .br        insert line break
+.\" .sp <n>    insert n+1 empty lines
+.\" For man-page-specific macros, see man(7).
+
+.SH NAME
+\fBautokey-shell\fR \- interactive Python shell for trying AutoKey functions
+
+.SH SYNOPSIS
+\fBautokey-shell\fR
+
+.SH DESCRIPTION
+\fBautokey-shell\fR starts an interactive Python session with some of
+\fBAutoKey\fR's scripting functions already imported, so you can try them
+before using them in a script. It uses \fBipython3\fR if that is installed,
+and \fBpython3\fR otherwise. \fBAutoKey\fR does not need to be running.
+.PP
+\fBAutoKey\fR is a set of command-line and GUI applications using GTK 
+or Qt that can be run in a variety of ways as a 
+desktop/script-automation utility for Linux, supporting both X11 and
+Wayland (GNOME and KDE Plasma). \fBAutoKey\fR
+allows for the automation of virtually any task by responding to typed 
+abbreviations and hotkeys.
+.PP
+See the online wiki at https://github.com/autokey/autokey/wiki for more 
+information.
+
+.SH OPTIONS
+\fBautokey-shell\fR takes no options and ignores any arguments.
+
+.SH AVAILABLE NAMES
+.TP
+.B system
+The \fBAutoKey\fR system API, for example to run a command and collect its
+output.
+.TP
+.B hl
+The \fBhighlevel\fR module, which finds images on the screen and moves or
+clicks the mouse. It needs an X11 session, and uses tools from
+\fBxautomation\fR and ImageMagick. Under Wayland, calling one of its
+functions raises \fBRuntimeError\fR.
+.PP
+The other objects that \fBAutoKey\fR scripts use, such as \fBkeyboard\fR,
+\fBmouse\fR and \fBwindow\fR, are not available in this shell.
+
+.SH EXAMPLES
+Run these at the shell's prompt:
+.PP
+.RS
+.nf
+print(system.exec_command("ls"))
+help(hl.click_on_pat)
+hl.click_on_pat("pattern.png")
+.fi
+.RE
+
+.SH EXIT STATUS
+The exit status of the Python shell, or 1 if no Python 3 interpreter is
+found.
+
+.SH AUTHOR
+AutoKey was written by Chris Dekter <cdekter@gmail.com> and was loosely 
+based on a script by Sam Peterson.
+
+.SH SEE ALSO
+.TP
+\fBautokey-gtk\fR(1), \fBautokey-headless\fR(1), \fBautokey-qt\fR(1), \fBautokey-run\fR(1), \fBpython\fR(1), \fBwmctrl\fR(1), \fBxautomation\fR(7), \fBxdotool\fR(1), \fBxmodmap\fR(1)
+.TP
+\fBRelated software:\fR
+.RS
+.IP \[bu] 2
+\fBcutelog:\fR https://github.com/busimus/cutelog
+.IP \[bu] 2
+\fBRegular expression syntax:\fR https://docs.python.org/3/library/re.html
+.IP \[bu] 2
+\fBRegular expression tutorial:\fR https://docs.python.org/3/howto/regex.html
+.IP \[bu] 2
+\fBXKB:\fR https://www.x.org/releases/current/doc/xorg-docs/input/XKB-Config.html
+.RE
+.TP
+\fBSimilar software in other operating systems:\fR
+.RS
+.IP \[bu] 2
+\fBAutoHotkey\fR is a free and open-source tool available for Microsoft
+Windows users.
+.IP \[bu] 2
+\fBAutomator\fR is a default Apple tool.
+.IP \[bu] 2
+\fBText Replacement\fR is a default Apple tool.
+.RE
+.TP
+\fBAutoKey web pages:\fR
+.RS
+.IP \[bu] 2
+\fBDocumentation:\fR
+.RS
+.IP \[bu] 2
+\fBAutoKey 0.95.0 through 0.95.10:\fR https://autokey.github.io/autokey/index.html
+.IP \[bu] 2
+\fBAutoKey 0.96.0 and newer:\fR https://autokey.github.io/index.html
+.RE
+.IP \[bu] 2
+\fBHome:\fR https://github.com/autokey/autokey
+.IP \[bu] 2
+\fBIssues:\fR https://github.com/autokey/autokey/issues
+.IP \[bu] 2
+\fBSocial:\fR
+.RS
+.IP \[bu] 2
+\fBDiscord:\fR https://github.com/autokey/autokey/wiki/Discord
+.IP \[bu] 2
+\fBDiscussions:\fR https://github.com/autokey/autokey/discussions
+.IP \[bu] 2
+\fBGitter:\fR https://github.com/autokey/autokey/wiki/Gitter
+.IP \[bu] 2
+\fBGoogle Groups:\fR https://github.com/autokey/autokey/wiki/Google-Groups
+.IP \[bu] 2
+\fBReddit:\fR https://github.com/autokey/autokey/wiki/Reddit
+.IP \[bu] 2
+\fBStackExchange:\fR https://github.com/autokey/autokey/wiki/StackExchange
+.RE
+.IP \[bu] 2
+\fBWiki:\fR https://github.com/autokey/autokey/wiki
+.RE

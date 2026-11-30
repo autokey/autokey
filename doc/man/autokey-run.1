@@ -1,6 +1,6 @@
 .\"                                      Hey, EMACS: -*- nroff -*-
 .\" Please adjust this date whenever revising the man page:
-.TH AUTOKEY-RUN "1" "September 13, 2026"
+.TH AUTOKEY-RUN "1" "November 29, 2026"
 .\"
 .\" First parameter, NAME, should be all caps.
 .\" Second parameter, SECTION, should be 1-8, maybe w/ subsection.
@@ -31,6 +31,9 @@
 \fBautokey-run\fR is a command-line execution utility for \fBAutoKey\fR 
 that allows you to initiate execution of folders, phrases, or scripts 
 from the command line.
+.PP
+\fBAutoKey\fR must already be running. If it is not, \fBautokey-run\fR
+prints an error and exits with status 1.
 .PP
 \fBAutoKey\fR is a set of command-line and GUI applications using GTK 
 or Qt that can be run in a variety of ways as a 
@@ -66,7 +69,7 @@ based on a script by Sam Peterson.
 
 .SH SEE ALSO
 .TP
-\fBautokey-gtk\fR(1), \fBautokey-qt\fR(1), \fBpython\fR(1), \fBwmctrl\fR(1), \fBxautomation\fR(7), \fBxdotool\fR(1), \fBxmodmap\fR(1)
+\fBautokey-gtk\fR(1), \fBautokey-headless\fR(1), \fBautokey-qt\fR(1), \fBautokey-shell\fR(1), \fBpython\fR(1), \fBwmctrl\fR(1), \fBxautomation\fR(7), \fBxdotool\fR(1), \fBxmodmap\fR(1)
 .TP
 \fBRelated software:\fR
 .RS
@@ -83,7 +86,7 @@ based on a script by Sam Peterson.
 \fBSimilar software in other operating systems:\fR
 .RS
 .IP \[bu] 2
-\fBAutoHotKey\fR is a free and open-source tool available for Microsoft
+\fBAutoHotkey\fR is a free and open-source tool available for Microsoft
 Windows users.
 .IP \[bu] 2
 \fBAutomator\fR is a default Apple tool.
