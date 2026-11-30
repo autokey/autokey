@@ -179,7 +179,9 @@ data_files_list = [
     ('share/man/man1/',
      ['doc/man/autokey-qt.1',
       'doc/man/autokey-gtk.1',
-      'doc/man/autokey-run.1']),
+      'doc/man/autokey-headless.1',
+      'doc/man/autokey-run.1',
+      'doc/man/autokey-shell.1']),
     ('share/autokey/uinput-udev-rule/',
      ['config/10-autokey.rules']),
 ]

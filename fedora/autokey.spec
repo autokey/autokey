@@ -177,7 +177,9 @@ install -m 644 -D --target-dir=%{buildroot}%{_datadir}/autokey/gnome-shell-exten
 %{_bindir}/autokey-headless
 %{_bindir}/autokey-run
 %{_bindir}/autokey-shell
+%{_mandir}/man1/autokey-headless.1*
 %{_mandir}/man1/autokey-run.1*
+%{_mandir}/man1/autokey-shell.1*
 
 %files gtk
 %{_bindir}/autokey-gtk
