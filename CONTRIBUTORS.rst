@@ -25,7 +25,13 @@ Performing tests
 ----------------
 Tests must pass before you submit a PR. At a minimum this means running the automated tests in your local copy.
 
-Install `tox` through `pip` or `python-tox` through your package manager.
+On Debian and Ubuntu, first install the packages listed in ``apt-requirements.txt``. From the root of your clone, run:
+
+.. code:: sh
+
+    sudo apt install $(cat apt-requirements.txt)
+
+Then install ``tox`` through ``pip`` or your package manager (the package is named ``tox`` on Debian and Ubuntu).
 Tox will install pytest and PyHamcrest in its virtualenv when run, so you do not need to install them yourself.
 
 Running the tests is simple: Run `tox`.
