@@ -6,7 +6,10 @@ import getpass
 import grp
 import os
 import shutil
+import site
 import subprocess
+import sys
+from pathlib import Path
 
 try:
     logger = __import__("autokey.logger").logger.get_logger(__name__)
@@ -15,6 +18,9 @@ except Exception:
     import logging
     logging.basicConfig(format='%(asctime)s: %(levelname)s: %(message)s', datefmt='%d-%b-%y %H:%M:%S', level=logging.DEBUG)
     logger = logging.getLogger(__name__)
+
+#  Defined here rather than in common.py so this module still runs standalone.
+WAYLAND_HELP_URL = 'https://github.com/autokey/autokey/wiki/Wayland-Setup-and-Permissions'
 
 def _is_gnome():
     session_desktop = os.environ.get('XDG_SESSION_DESKTOP', '')
@@ -26,6 +32,15 @@ def _is_kde():
     session_desktop = os.environ.get('XDG_SESSION_DESKTOP', '')
     names = current_desktop.lower().split(':') + [session_desktop.lower()]
     return any(name in ('kde', 'plasma') for name in names)
+
+
+def _find_udev_rule():
+    #  Where the udev rule ends up depends on how AutoKey was installed.
+    name = '10-autokey.rules'
+    installed = Path('share', 'autokey', 'uinput-udev-rule', name)
+    candidates = [Path(__file__).resolve().parents[2] / 'config' / name]  # source tree
+    candidates += [Path(prefix) / installed for prefix in (sys.prefix, site.USER_BASE, '/usr/local', '/usr')]
+    return next((path for path in candidates if path.is_file()), None)
 
 
 def waylandChecks():
@@ -46,8 +61,10 @@ def waylandChecks():
         logger.exception('Unexpected exception in waylandChecks() while examining environment variables')
         return False
 
-    #  show popup message?
-    show_popup = False
+    #  Which parts of the setup are missing?  Each one needs its own fix.
+    extension_missing = False
+    group_missing = False
+    uinput_blocked = False
 
     #  Gnome check: is the Gnome Shell extension present?
     #  (KDE's KWin-scripting bridge needs no equivalent external component.)
@@ -62,7 +79,7 @@ def waylandChecks():
                 subprocess.run(f'gnome-extensions enable {ext_id}', shell=True, capture_output=True, check=True)
         except Exception:
             logger.critical('waylandChecks() did not find the AutoKey Gnome Shell extension, displaying popup')
-            show_popup = True
+            extension_missing = True
 
     #  Wayland check: is the user in the input user group"
     group = 'input'
@@ -71,20 +88,20 @@ def waylandChecks():
         input_group = grp.getgrnam(group)
     except KeyError:
         logger.critical(f'waylandChecks() did not find the "{group}" user group, displaying popup.')
-        show_popup = True
+        group_missing = True
     else:
         if user in input_group.gr_mem or os.geteuid() == 0:
             logger.debug(f'waylandChecks() found the "{user}" userid in the "{group}" user group.')
         else:
             logger.critical(f'waylandChecks() did not find the "{user}" userid in the "{group}" user group, displaying popup.')
-            show_popup = True
+            group_missing = True
 
     #  Wayland check: have write access to the /dev/uinput device?
     if os.access('/dev/uinput', os.W_OK):
         logger.debug(f'waylandChecks() found write access to the /dev/uinput device')
     else:
         logger.critical(f'waylandChecks() did not find write access to the /dev/uinput device')
-        show_popup = True
+        uinput_blocked = True
 
     #  Soft check: is a clipboard helper pyperclip can use present? This is
     #  a warning only, not a show_popup blocker -- xclip works via the
@@ -99,18 +116,36 @@ def waylandChecks():
         )
 
     #  If there was a problem, throw up a popup box
-    if show_popup:
+    if extension_missing or group_missing or uinput_blocked:
         title = 'AutoKey System Configuration Needed'
-        if _is_kde():
-            #  KDE's KWin-scripting bridge needs no extra component installed,
-            #  unlike the Gnome Shell extension.
-            message = f'Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again.  Otherwise, try entering this command, then rebooting:<br /><br />sudo usermod -a -G "{group}" "{user}"'
-        else:
-            message = f'Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again.  Otherwise, try entering these two commands, then rebooting:<br /><br />sudo usermod -a -G "{group}" "{user}"<br /><br />gnome-extensions install --force /usr/share/autokey/gnome-shell-extension/autokey-gnome-extension@autokey.shell-extension.zip'
-        __show_popup(title, message)
+        __show_popup(title, _setup_message(user, group, group_missing, uinput_blocked, extension_missing))
         return False
 
     return True
+
+def _setup_message(user, group, group_missing, uinput_blocked, extension_missing):
+    commands = []
+    if group_missing:
+        commands.append(f'sudo usermod -a -G "{group}" "{user}"')
+    if uinput_blocked:
+        rule = _find_udev_rule()
+        if rule:
+            commands.append(f'sudo cp "{rule}" /etc/udev/rules.d/')
+            commands.append('sudo udevadm control --reload')
+            commands.append('sudo udevadm trigger --sysname-match=uinput')
+    needs_sudo = bool(commands)
+    #  The KWin-scripting bridge on KDE needs no equivalent of this extension.
+    if extension_missing:
+        commands.append('gnome-extensions install --force /usr/share/autokey/gnome-shell-extension/autokey-gnome-extension@autokey.shell-extension.zip')
+
+    paragraphs = ['Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again.']
+    if commands:
+        paragraphs.append('Otherwise, enter the following, then reboot:')
+        paragraphs.append('<br />'.join(commands))
+    if needs_sudo:
+        paragraphs.append('The sudo commands need administrator rights.  If you do not have them, or someone else manages this computer, see the help page before changing anything.')
+    paragraphs.append(f'Help: {WAYLAND_HELP_URL}')
+    return '<br /><br />'.join(paragraphs)
 
 def __show_unsupported_desktop_popup():
         dte = os.environ.get('XDG_SESSION_DESKTOP') or os.environ.get('DESKTOP_SESSION') or 'unknown'
@@ -122,11 +157,12 @@ def __show_unsupported_desktop_popup():
 #  message to autokey.log
 def __show_popup(title, message):
         try:
-            subprocess.run(f"kdialog --error '{message}' --title '{title}'", shell=True, check=True)
+            subprocess.run(['kdialog', '--error', message, '--title', title], check=True)
         except Exception:
             try:
                 zenity_message = message.replace('<br />', '\n')
-                subprocess.run(f"zenity --error --title='{title}' --text='{zenity_message}'", shell=True, check=True)
+                #  Wide enough that the commands are not broken across lines.
+                subprocess.run(['zenity', '--error', '--width=700', f'--title={title}', f'--text={zenity_message}'], check=True)
             except Exception:
                 logger.critical(message)
 
