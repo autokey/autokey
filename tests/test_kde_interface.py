@@ -182,6 +182,69 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
 
         self.assertEqual(len(os.listdir('/proc/self/fd')), before)
 
+    def test_concurrent_run_calls_do_not_collide(self):
+        """Overlapping run() calls from multiple threads must not delete each other's temp files or steal replies."""
+        import json
+        import threading
+        import time
+
+        iface = _make_kwin_interface()
+        errors = []
+        results = {}
+        created_files = []
+
+        class FakeScripting:
+            def __init__(self):
+                self.counter = 0
+
+            def loadScript(self, fn):
+                created_files.append(fn)
+                if not os.path.exists(fn):
+                    raise FileNotFoundError(fn)
+                self.counter += 1
+                return self.counter
+
+        scripting = FakeScripting()
+
+        class FakeScriptObj:
+            def __init__(self, script_id):
+                self.script_id = script_id
+
+            def run(self):
+                # Yield slightly to maximize overlap if locking were absent
+                time.sleep(0.01)
+                name = 's1' if self.script_id == 'Script1' else 's2'
+                val = 1 if name == 's1' else 2
+                iface.listener.response_queue.put(json.dumps([name, val]))
+
+            def stop(self):
+                pass
+
+        class FakeBus:
+            def get(self, service, path):
+                if path == '/Scripting':
+                    return scripting
+                return FakeScriptObj(path.rsplit('/', 1)[-1])
+
+        def worker(name):
+            try:
+                results[name] = iface.run(f'let result = "{name}";', script_name=name, response_expected=True)
+            except Exception as exc:
+                errors.append(exc)
+
+        with patch.object(kde, 'SessionBus', return_value=FakeBus()):
+            t1 = threading.Thread(target=worker, args=('s1',))
+            t2 = threading.Thread(target=worker, args=('s2',))
+            t1.start()
+            t2.start()
+            t1.join()
+            t2.join()
+
+        self.assertEqual(errors, [])
+        self.assertEqual(results, {'s1': 1, 's2': 2})
+        for fn in created_files:
+            self.assertFalse(os.path.exists(fn))
+
 
 # ---------------------------------------------------------------------------
 # KdeWindowInterface

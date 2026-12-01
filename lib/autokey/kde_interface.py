@@ -94,6 +94,7 @@ class KWinInterface():
         self.response_cache = {}
         self.signal_scripts = {}
         self.signal_response_cache = {}
+        self._run_lock = threading.Lock()
 
         #  Write KDE version to debug log
         try:
@@ -242,67 +243,74 @@ class KWinInterface():
 
     def run(self, kwin_script, script_name=None, response_expected=False):
         """Method that runs a kwin_script"""
-        #  If this is a KWin signal script, then it should have a cached
-        #  response.  Return that.
-        if script_name in self.signal_scripts:
-            #  Process the contents of the signal queue into the signal
-            #  response cache
-            try:
-                while True:
-                    response = json.loads(self.listener.signal_queue.get(block=False))
-                    if VERBOSE:
-                        logger.debug('Caching a response from the signal_queue for ' + response[0])
-                    self.signal_response_cache[response[0]] = response[1]
-            except queue.Empty:
-                #  Once the queue has been emptied, return the cached
-                #  response.
-                if script_name in self.signal_response_cache:
-                    if VERBOSE:
-                        logger.debug(f'Returning a cached response for {script_name}')
-                    return self.signal_response_cache[script_name]
-            logger.warning(f'The {script_name} KWin script should have a cached response and it does not, AutoKey will run the KWin script.')
+        with self._run_lock:
+            #  If this is a KWin signal script, then it should have a cached
+            #  response.  Return that.
+            if script_name in self.signal_scripts:
+                #  Process the contents of the signal queue into the signal
+                #  response cache
+                try:
+                    while True:
+                        response = json.loads(self.listener.signal_queue.get(block=False))
+                        if VERBOSE:
+                            logger.debug('Caching a response from the signal_queue for ' + response[0])
+                        self.signal_response_cache[response[0]] = response[1]
+                except queue.Empty:
+                    #  Once the queue has been emptied, return the cached
+                    #  response.
+                    if script_name in self.signal_response_cache:
+                        if VERBOSE:
+                            logger.debug(f'Returning a cached response for {script_name}')
+                        return self.signal_response_cache[script_name]
+                logger.warning(f'The {script_name} KWin script should have a cached response and it does not, AutoKey will run the KWin script.')
 
-        #  Otherwise, run the script ...
-        script_id = self._load_script(kwin_script, response_expected=response_expected)
-        bus = SessionBus()
-        obj = bus.get('org.kde.KWin', f'/Scripting/{script_id}')
-        obj.run()
-
-        #  Read contents of queue, cache what we read, and return a live
-        #  result for the script that called us, or a cached result if
-        #  we timed out waiting for a reply to appear on the queue.
-        #  Timeout value is set when KWinInterface is instantiated.
-        reply = None
-        if response_expected:
+            #  Otherwise, run the script ...
+            script_id = self._load_script(kwin_script, response_expected=response_expected)
+            script_fn = self.script_fn
             try:
-                one_time_timeout = self.timeout
-                while True:
-                    item = json.loads(self.listener.response_queue.get(timeout=one_time_timeout))
-                    one_time_timeout = 0
-                    if VERBOSE:
-                        logger.debug('Caching a response from the response_queue for ' + item[0])
-                    #  Put a timestamp at the front of the result so we
-                    #  can tell how old it is.
-                    self.response_cache[item[0]] = [time.time(), item[1]]
-                    if item[0] == script_name:
-                        reply = item[1]
-            except queue.Empty:
-                if not reply:
-                    #  If this script is in the cache
-                    if script_name in self.response_cache:
-                        #  and it's result isn't too old
-                        if time.time() - self.response_cache[script_name][0] < 30:
+                bus = SessionBus()
+                obj = bus.get('org.kde.KWin', f'/Scripting/{script_id}')
+                obj.run()
+
+                #  Read contents of queue, cache what we read, and return a live
+                #  result for the script that called us, or a cached result if
+                #  we timed out waiting for a reply to appear on the queue.
+                #  Timeout value is set when KWinInterface is instantiated.
+                reply = None
+                if response_expected:
+                    try:
+                        one_time_timeout = self.timeout
+                        while True:
+                            item = json.loads(self.listener.response_queue.get(timeout=one_time_timeout))
+                            one_time_timeout = 0
                             if VERBOSE:
-                                logger.debug(f'Returning a cached response for {script_name}')
-                            reply = self.response_cache[script_name][1]
-            if not reply:
-                logger.warning(f'Timed out waiting for a response from the {script_name} KWin script and there is no recent cached result to reply with.  Returning "None"')
+                                logger.debug('Caching a response from the response_queue for ' + item[0])
+                            #  Put a timestamp at the front of the result so we
+                            #  can tell how old it is.
+                            self.response_cache[item[0]] = [time.time(), item[1]]
+                            if item[0] == script_name:
+                                reply = item[1]
+                    except queue.Empty:
+                        if not reply:
+                            #  If this script is in the cache
+                            if script_name in self.response_cache:
+                                #  and it's result isn't too old
+                                if time.time() - self.response_cache[script_name][0] < 30:
+                                    if VERBOSE:
+                                        logger.debug(f'Returning a cached response for {script_name}')
+                                    reply = self.response_cache[script_name][1]
+                    if not reply:
+                        logger.warning(f'Timed out waiting for a response from the {script_name} KWin script and there is no recent cached result to reply with.  Returning "None"')
 
-        #  Remove the script from KWin
-        obj.stop()
-        os.unlink(self.script_fn)
+                #  Remove the script from KWin
+                obj.stop()
+            finally:
+                try:
+                    os.unlink(script_fn)
+                except FileNotFoundError:
+                    pass
 
-        return reply
+            return reply
 
 
 class KdeMouseInterface():
