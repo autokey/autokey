@@ -17,7 +17,7 @@
 import argparse
 from typing import NamedTuple
 
-import autokey.common
+import autokey.build_info
 
 __all__ = [
     "Namespace",
@@ -38,7 +38,9 @@ Namespace = NamedTuple("Namespace", [
 
 def _generate_argument_parser() -> argparse.ArgumentParser:
     """Generates an ArgumentParser for AutoKey"""
-    parser = argparse.ArgumentParser(description="desktop automation ")
+    # Raw formatting keeps the --version output, which includes the commit, on one line.
+    parser = argparse.ArgumentParser(
+        description="desktop automation ", formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "-c", "--configure",
         action="store_true",
@@ -72,7 +74,7 @@ def _generate_argument_parser() -> argparse.ArgumentParser:
         "-V", "--version",
         action="version",
         help="print the current AutoKey version to standard output",
-        version="%(prog)s Version {}".format(autokey.common.VERSION)
+        version="%(prog)s Version {}".format(autokey.build_info.version_string())
     )
     return parser
 

@@ -29,7 +29,7 @@ from typing import NamedTuple, Iterable
 import re
 
 import autokey.model.script
-from autokey import common
+from autokey import build_info, common
 from autokey.common import *
 
 from autokey import service, monitor
@@ -72,7 +72,8 @@ class AutokeyApplication:
 
     def __initialise(self):
         configure_root_logger(self.args)
-        logger.info("AutoKey version %s starting", common.VERSION)
+        logger.info("AutoKey version %s starting", build_info.version_string())
+        logger.info("Running from %s", os.path.dirname(os.path.abspath(__file__)))
         if awc.waylandChecks() :
             logger.debug('autokey.waylandChecks() succeeded')
         else:
@@ -310,4 +311,4 @@ class AutokeyApplication:
         self.service.shutdown()
         self.dbusService.unregister()
         logger.debug("Finished shutting down service and file monitor...")
-        logger.info("AutoKey version %s shut down", common.VERSION)
+        logger.info("AutoKey version %s shut down", build_info.version_string())
