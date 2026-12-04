@@ -2,6 +2,62 @@
 Changelog
 =========
 
+Version 0.97.0-beta.1
+============================
+
+Wayland support
+----------------
+- On Wayland, a key released while a script or phrase was sending its output stayed down on
+  AutoKey's virtual keyboard, so the compositor kept treating it as held: Alt stuck after an
+  Alt hotkey, or a letter auto-repeating until pressed again. Those releases are now delivered
+  when sending finishes. Fixes `dlk3/autokey-wayland#39 <https://github.com/dlk3/autokey-wayland/issues/39>`__. (`#1343`_)
+- On Wayland, keys randomly stayed held, most often the letter of a fast chord such as Ctrl+C.
+  AutoKey queried each keyboard's key state for every event it read, and that query also
+  discards the key events still waiting to be read, so a release arriving at that moment was
+  lost. AutoKey now tracks held keys from the events themselves, and also waits for every key
+  to be up before grabbing a keyboard, so a key held at startup is no longer stuck until exit.
+  Fixes `#1342 <https://github.com/autokey/autokey/issues/1342>`__. (`#1343`_)
+- Fix the keyboard stalling, and keystrokes being lost, when a device is
+  hot-plugged under Wayland. Fixes `#1333 <https://github.com/autokey/autokey/issues/1333>`__. (`#1335`_)
+- Release held modifiers before sending special keys on Wayland, so a
+  hotkey's ``<alt>`` no longer turns ``<home>`` into ``<alt>+<home>`` or
+  breaks a Ctrl+V paste. Fixes `#1276 <https://github.com/autokey/autokey/issues/1276>`__. (`#1357`_)
+- Wayland mouse fixes: ``mouse.click_relative_self()`` never clicked, and
+  pasting with the mouse selection was delayed or failed on KDE. Fixes
+  `#1351 <https://github.com/autokey/autokey/issues/1351>`__ and `#1352 <https://github.com/autokey/autokey/issues/1352>`__. (`#1354`_, `#1355`_)
+- KDE Wayland fixes: quitting left AutoKey running with the keyboards still
+  grabbed, each KWin script load leaked a file descriptor, and a missing
+  reply for the mouse location caused a ``TypeError``. Fixes
+  `#1338 <https://github.com/autokey/autokey/issues/1338>`__, `#1340 <https://github.com/autokey/autokey/issues/1340>`__ and `#1347 <https://github.com/autokey/autokey/issues/1347>`__.
+  (`#1339`_, `#1344`_, `#1345`_, `#1350`_)
+- The popup for a failed Wayland setup check now shows the commands for the
+  checks that failed and links to a wiki page on setup and permissions.
+  Fixes `#1353 <https://github.com/autokey/autokey/issues/1353>`__. (`#1360`_)
+
+Keyboard, hotkeys, and input handling
+------------------------------------------
+- Fix abbreviations containing shifted characters, such as ``!``, not
+  triggering. Fixes `#1334 <https://github.com/autokey/autokey/issues/1334>`__. (`#1336`_, `#1337`_)
+
+Packaging and installation
+-----------------------------
+- Fix the release build of the ``.deb`` by using the system Python.
+  (`#1332`_)
+- ``autokey-shell``: use ``shutil.which()`` instead of
+  ``distutils.spawn.find_executable()`` (``distutils`` was removed in
+  Python 3.12), and fall back to the interpreter running the script when
+  ``ipython3`` is not installed. (`#1315`_)
+
+Documentation and examples
+-----------------------------
+- Add the ``autokey-shell`` and ``autokey-headless`` man pages and correct
+  the existing ones. Fixes `#870 <https://github.com/autokey/autokey/issues/870>`__. (`#1358`_)
+- ``CONTRIBUTORS.rst``: install the apt requirements before running tox.
+  Fixes `#1294 <https://github.com/autokey/autokey/issues/1294>`__. (`#1359`_)
+- The Qt and GTK About dialogs now mention Wayland. (`#1341`_)
+- Remove redundant ``import time`` lines from two example scripts. Fixes
+  `#663 <https://github.com/autokey/autokey/issues/663>`__. (`#1348`_)
+
 Version 0.97.0-beta.0
 ============================
 
@@ -46,16 +102,6 @@ Wayland support
   uinput hotkey block layer invert-aware so an inverted filter's excluded
   window no longer silently swallows the keystroke with no phrase firing
   to replace it (confirmed live on KDE Wayland).
-- On Wayland, a key released while a script or phrase was sending its output stayed down on
-  AutoKey's virtual keyboard, so the compositor kept treating it as held: Alt stuck after an
-  Alt hotkey, or a letter auto-repeating until pressed again. Those releases are now delivered
-  when sending finishes. Fixes `dlk3/autokey-wayland#39 <https://github.com/dlk3/autokey-wayland/issues/39>`__.
-- On Wayland, keys randomly stayed held, most often the letter of a fast chord such as Ctrl+C.
-  AutoKey queried each keyboard's key state for every event it read, and that query also
-  discards the key events still waiting to be read, so a release arriving at that moment was
-  lost. AutoKey now tracks held keys from the events themselves, and also waits for every key
-  to be up before grabbing a keyboard, so a key held at startup is no longer stuck until exit.
-  Fixes `#1342 <https://github.com/autokey/autokey/issues/1342>`__.
 - Fix #1088: stop leaking an X11 connection on every keymap-change event.
   ``XInterfaceBase.__initMappings()`` unconditionally opened a new
   connection each time it ran -- both at startup and again on every
@@ -98,7 +144,10 @@ Packaging and installation
 - Bump the AutoKey version to 0.96.1 in ``autokey.spec`` (issue #227),
   then to ``0.97.0~beta0`` in ``debian/changelog``, ``fedora/autokey.spec``
   and ``lib/autokey/common.py``, and the internal ``VERSION`` to
-  ``0.97.0-beta.0`` for `PEP 440`_ compliance.
+  ``0.97.0-beta.0`` for `PEP 440`_ compliance. The Debian and Fedora
+  package version is ``0.97.0~beta.0``, and a command name in the
+  post-install message is corrected to ``gnome-extensions``.
+  (`#1329`_, `#1330`_)
 - Remove the unavailable ``gir1.2-appindicator3-0.1`` from
   ``apt-requirements.txt`` so the dependency install works on Debian;
   stop installing ``PKG-INFO`` from ``debian/docs``, which broke the
@@ -209,7 +258,7 @@ Scripting API and documentation
 - Fix ``system.exec_command()`` and the ``<system>`` phrase macro naming
   a failed command's output as the command in the error message (often
   ``Command '' returned non-zero exit status 2.``). The output is now in
-  the exception's ``output`` attribute.
+  the exception's ``output`` attribute. (`#1285`_)
 - Sync ``develop``'s README.rst with master's more recently reviewed
   version: replace first-person pronouns with generic references, and
   update the stale "X11 application, won't function under Wayland"
@@ -279,10 +328,6 @@ Other changes
   issue-report form.
 - Use raw-string format in ``window.py`` to handle invalid escape
   sequences.
-- ``autokey-shell``: use ``shutil.which()`` instead of
-  ``distutils.spawn.find_executable()`` (``distutils`` was removed in
-  Python 3.12), and fall back to the interpreter running the script when
-  ``ipython3`` is not installed.
 - Remove dead ``UnityLauncher`` code from ``notifier.py``. (`#1279`_)
 - General ``setup.cfg``/``.gitignore``/test-suite housekeeping: bump
   GitHub Action and Python versions, clean up whitespace/indentation/
@@ -348,6 +393,7 @@ Other changes
 .. _`#1282`: https://github.com/autokey/autokey/pull/1282
 .. _`#1283`: https://github.com/autokey/autokey/pull/1283
 .. _`#1284`: https://github.com/autokey/autokey/pull/1284
+.. _`#1285`: https://github.com/autokey/autokey/pull/1285
 .. _`#1287`: https://github.com/autokey/autokey/pull/1287
 .. _`#1296`: https://github.com/autokey/autokey/pull/1296
 .. _`#1297`: https://github.com/autokey/autokey/pull/1297
@@ -362,12 +408,32 @@ Other changes
 .. _`#1312`: https://github.com/autokey/autokey/pull/1312
 .. _`#1313`: https://github.com/autokey/autokey/pull/1313
 .. _`#1314`: https://github.com/autokey/autokey/pull/1314
+.. _`#1315`: https://github.com/autokey/autokey/pull/1315
 .. _`#1317`: https://github.com/autokey/autokey/pull/1317
 .. _`#1320`: https://github.com/autokey/autokey/pull/1320
 .. _`#1321`: https://github.com/autokey/autokey/pull/1321
 .. _`#1322`: https://github.com/autokey/autokey/pull/1322
 .. _`#1323`: https://github.com/autokey/autokey/pull/1323
 .. _`#1324`: https://github.com/autokey/autokey/pull/1324
+.. _`#1329`: https://github.com/autokey/autokey/pull/1329
+.. _`#1330`: https://github.com/autokey/autokey/pull/1330
+.. _`#1332`: https://github.com/autokey/autokey/pull/1332
+.. _`#1335`: https://github.com/autokey/autokey/pull/1335
+.. _`#1336`: https://github.com/autokey/autokey/pull/1336
+.. _`#1337`: https://github.com/autokey/autokey/pull/1337
+.. _`#1339`: https://github.com/autokey/autokey/pull/1339
+.. _`#1341`: https://github.com/autokey/autokey/pull/1341
+.. _`#1343`: https://github.com/autokey/autokey/pull/1343
+.. _`#1344`: https://github.com/autokey/autokey/pull/1344
+.. _`#1345`: https://github.com/autokey/autokey/pull/1345
+.. _`#1348`: https://github.com/autokey/autokey/pull/1348
+.. _`#1350`: https://github.com/autokey/autokey/pull/1350
+.. _`#1354`: https://github.com/autokey/autokey/pull/1354
+.. _`#1355`: https://github.com/autokey/autokey/pull/1355
+.. _`#1357`: https://github.com/autokey/autokey/pull/1357
+.. _`#1358`: https://github.com/autokey/autokey/pull/1358
+.. _`#1359`: https://github.com/autokey/autokey/pull/1359
+.. _`#1360`: https://github.com/autokey/autokey/pull/1360
 
 .. _its counterpart: https://github.com/autokey/autokey/blob/master/.github/ISSUE_TEMPLATE/config.yml
 .. _PEP 440: https://peps.python.org/pep-0440/
