@@ -95,6 +95,7 @@ class KWinInterface():
         self.signal_scripts = {}
         self.signal_response_cache = {}
         self._run_lock = threading.Lock()
+        self._signal_lock = threading.Lock()
 
         #  Write KDE version to debug log
         try:
@@ -189,14 +190,21 @@ class KWinInterface():
 
         #  Save the KWin script in a temporary file
         kwin_script = ' '.join([x.strip() for x in kwin_script.split('\n')]).strip()
-        (f, self.script_fn) = tempfile.mkstemp(prefix='autokey.kwin.script.', suffix='.js')
+        (f, script_fn) = tempfile.mkstemp(prefix='autokey.kwin.script.', suffix='.js')
         with os.fdopen(f, 'w') as script_file:
             script_file.write(kwin_script)
 
         #  Load the script file into KWin
-        bus = SessionBus()
-        obj = bus.get('org.kde.KWin', '/Scripting')
-        return 'Script' + str(obj.loadScript(self.script_fn))
+        try:
+            bus = SessionBus()
+            obj = bus.get('org.kde.KWin', '/Scripting')
+            return 'Script' + str(obj.loadScript(script_fn)), script_fn
+        except Exception:
+            try:
+                os.unlink(script_fn)
+            except FileNotFoundError:
+                pass
+            raise
 
     def _preload_signal_scripts(self):
         """Method that loads the KWin signal scripts.  Called by __init__() above."""
@@ -243,10 +251,10 @@ class KWinInterface():
 
     def run(self, kwin_script, script_name=None, response_expected=False):
         """Method that runs a kwin_script"""
-        with self._run_lock:
-            #  If this is a KWin signal script, then it should have a cached
-            #  response.  Return that.
-            if script_name in self.signal_scripts:
+        #  If this is a KWin signal script, then it should have a cached
+        #  response.  Return that without waiting on _run_lock.
+        if script_name in self.signal_scripts:
+            with self._signal_lock:
                 #  Process the contents of the signal queue into the signal
                 #  response cache
                 try:
@@ -264,9 +272,10 @@ class KWinInterface():
                         return self.signal_response_cache[script_name]
                 logger.warning(f'The {script_name} KWin script should have a cached response and it does not, AutoKey will run the KWin script.')
 
+        with self._run_lock:
             #  Otherwise, run the script ...
-            script_id = self._load_script(kwin_script, response_expected=response_expected)
-            script_fn = self.script_fn
+            script_id, script_fn = self._load_script(kwin_script, response_expected=response_expected)
+            obj = None
             try:
                 bus = SessionBus()
                 obj = bus.get('org.kde.KWin', f'/Scripting/{script_id}')
@@ -302,9 +311,10 @@ class KWinInterface():
                     if not reply:
                         logger.warning(f'Timed out waiting for a response from the {script_name} KWin script and there is no recent cached result to reply with.  Returning "None"')
 
-                #  Remove the script from KWin
-                obj.stop()
             finally:
+                #  Remove the script from KWin
+                if obj is not None:
+                    obj.stop()
                 try:
                     os.unlink(script_fn)
                 except FileNotFoundError:

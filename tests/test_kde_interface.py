@@ -196,12 +196,16 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
         class FakeScripting:
             def __init__(self):
                 self.counter = 0
+                self.names = {}
 
             def loadScript(self, fn):
                 created_files.append(fn)
                 if not os.path.exists(fn):
                     raise FileNotFoundError(fn)
+                with open(fn) as f:
+                    content = f.read()
                 self.counter += 1
+                self.names[f'Script{self.counter}'] = 's1' if '"s1"' in content else 's2'
                 return self.counter
 
         scripting = FakeScripting()
@@ -213,7 +217,7 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
             def run(self):
                 # Yield slightly to maximize overlap if locking were absent
                 time.sleep(0.01)
-                name = 's1' if self.script_id == 'Script1' else 's2'
+                name = scripting.names[self.script_id]
                 val = 1 if name == 's1' else 2
                 iface.listener.response_queue.put(json.dumps([name, val]))
 
@@ -244,6 +248,26 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
         self.assertEqual(results, {'s1': 1, 's2': 2})
         for fn in created_files:
             self.assertFalse(os.path.exists(fn))
+
+    def test_cached_signal_lookup_does_not_wait_for_run_lock(self):
+        """Cached signal lookups must return immediately even when _run_lock is held."""
+        import threading
+        import time
+
+        iface = _make_kwin_interface()
+        iface.signal_scripts = {'get_active_window': 'Script1'}
+        iface.signal_response_cache['get_active_window'] = [{'caption': 'Kate'}, 1]
+
+        iface._run_lock.acquire()
+        try:
+            start = time.monotonic()
+            result = iface.run('', script_name='get_active_window', response_expected=True)
+            elapsed = time.monotonic() - start
+        finally:
+            iface._run_lock.release()
+
+        self.assertEqual(result, [{'caption': 'Kate'}, 1])
+        self.assertLess(elapsed, 0.5)
 
 
 # ---------------------------------------------------------------------------
