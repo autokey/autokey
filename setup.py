@@ -18,6 +18,7 @@
 
 import sys
 import re
+import importlib.util
 from collections import namedtuple
 import subprocess
 from pathlib import Path, PurePath
@@ -85,6 +86,8 @@ class BuildWithQtResources(setuptools.command.build_py.build_py):
                 # self.package_metadata["autokey.qtui"] += ["resources/icons/*", "resources/ui/*.ui"]
                 pass
         super(BuildWithQtResources, self).run()
+        if not self.dry_run:
+            write_build_stamp(Path(__file__).resolve().parent, Path(self.build_lib) / "autokey")
 
     @staticmethod
     def _compile_resource_file(resource_file: Path) -> str:
@@ -109,6 +112,25 @@ class BuildWithQtResources(setuptools.command.build_py.build_py):
                 "autokey-status-error.svg"):
             icon = icon_source_path / icon_name
             shutil.copy(str(icon), str(target_directory))
+
+
+def write_build_stamp(source_root: Path, package_directory: Path):
+    """
+    Record the commit being built in autokey/_build_stamp.py, so that an installed
+    copy can report it. Nothing is written when the source is not a git checkout.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "autokey_build_info", str(source_root / "lib" / "autokey" / "build_info.py"))
+    build_info = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build_info)
+
+    stamp = package_directory / "_build_stamp.py"
+    description = build_info.describe_checkout(source_root)
+    if description:
+        stamp.write_text("BUILD_DESCRIPTION = {!r}\n".format(description), encoding="utf-8")
+    elif stamp.exists():
+        # Left over from an earlier build of different source.
+        stamp.unlink()
 
 
 def ensure_gnome_shell_extension_zip() -> str:
