@@ -9,6 +9,7 @@ import json
 import os
 import queue
 import sys
+import threading
 import time
 import types
 import unittest
@@ -168,6 +169,48 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
         )
         self.assertIsNone(result)
 
+    def test_late_reply_from_earlier_call_is_not_taken_for_ours(self):
+        """A reply that arrives after its call timed out must not end the next call's wait."""
+        iface = _make_kwin_interface(response_data=[['get_screen_size', [1, 2]]], timeout=1)
+
+        def reply():
+            iface.listener.response_queue.put(json.dumps(['get_window_list', ['mine']]))
+
+        def run_script():
+            # A second late reply lands while we wait, ahead of our own.
+            iface.listener.response_queue.put(json.dumps(['mouse_location', [3, 4]]))
+            threading.Timer(0.1, reply).start()
+
+        with patch.object(kde, 'SessionBus') as bus:
+            bus.return_value.get.return_value.run.side_effect = run_script
+            result = iface.run('', script_name='get_window_list', response_expected=True)
+
+        self.assertEqual(result, ['mine'])
+
+    def test_late_reply_with_same_name_is_not_returned_as_fresh(self):
+        iface = _make_kwin_interface(response_data=[['get_window_list', ['old']]], timeout=1)
+
+        with patch.object(kde, 'SessionBus') as bus:
+            bus.return_value.get.return_value.run.side_effect = lambda: iface.listener.response_queue.put(
+                json.dumps(['get_window_list', ['new']]))
+            result = iface.run('', script_name='get_window_list', response_expected=True)
+
+        self.assertEqual(result, ['new'])
+
+    def test_script_file_is_removed_when_stop_fails(self):
+        iface = _make_kwin_interface()
+        loaded = []
+
+        with patch.object(kde, 'SessionBus') as bus:
+            obj = bus.return_value.get.return_value
+            obj.loadScript.side_effect = lambda fn: loaded.append(fn) or 1
+            obj.stop.side_effect = RuntimeError('stop failed')
+            with self.assertRaises(RuntimeError):
+                iface.run('let result = 1;')
+
+        self.assertEqual(len(loaded), 1)
+        self.assertFalse(os.path.exists(loaded[0]))
+
     @unittest.skipUnless(os.path.isdir('/proc/self/fd'), 'needs /proc to count open descriptors')
     def test_loading_scripts_does_not_leak_file_descriptors(self):
         """Every one-shot script used to leave its temp file open; past ~1000 calls select() on the
@@ -177,8 +220,8 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
 
         with patch.object(kde, 'SessionBus'):
             for _ in range(20):
-                iface._load_script('let result = 1;')
-                os.unlink(iface.script_fn)
+                _, script_fn = iface._load_script('let result = 1;')
+                os.unlink(script_fn)
 
         self.assertEqual(len(os.listdir('/proc/self/fd')), before)
 
