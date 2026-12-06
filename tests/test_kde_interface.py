@@ -9,6 +9,7 @@ import json
 import os
 import queue
 import sys
+import threading
 import time
 import types
 import unittest
@@ -168,6 +169,48 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
         )
         self.assertIsNone(result)
 
+    def test_late_reply_from_earlier_call_is_not_taken_for_ours(self):
+        """A reply that arrives after its call timed out must not end the next call's wait."""
+        iface = _make_kwin_interface(response_data=[['get_screen_size', [1, 2]]], timeout=1)
+
+        def reply():
+            iface.listener.response_queue.put(json.dumps(['get_window_list', ['mine']]))
+
+        def run_script():
+            # A second late reply lands while we wait, ahead of our own.
+            iface.listener.response_queue.put(json.dumps(['mouse_location', [3, 4]]))
+            threading.Timer(0.1, reply).start()
+
+        with patch.object(kde, 'SessionBus') as bus:
+            bus.return_value.get.return_value.run.side_effect = run_script
+            result = iface.run('', script_name='get_window_list', response_expected=True)
+
+        self.assertEqual(result, ['mine'])
+
+    def test_late_reply_with_same_name_is_not_returned_as_fresh(self):
+        iface = _make_kwin_interface(response_data=[['get_window_list', ['old']]], timeout=1)
+
+        with patch.object(kde, 'SessionBus') as bus:
+            bus.return_value.get.return_value.run.side_effect = lambda: iface.listener.response_queue.put(
+                json.dumps(['get_window_list', ['new']]))
+            result = iface.run('', script_name='get_window_list', response_expected=True)
+
+        self.assertEqual(result, ['new'])
+
+    def test_script_file_is_removed_when_stop_fails(self):
+        iface = _make_kwin_interface()
+        loaded = []
+
+        with patch.object(kde, 'SessionBus') as bus:
+            obj = bus.return_value.get.return_value
+            obj.loadScript.side_effect = lambda fn: loaded.append(fn) or 1
+            obj.stop.side_effect = RuntimeError('stop failed')
+            with self.assertRaises(RuntimeError):
+                iface.run('let result = 1;')
+
+        self.assertEqual(len(loaded), 1)
+        self.assertFalse(os.path.exists(loaded[0]))
+
     @unittest.skipUnless(os.path.isdir('/proc/self/fd'), 'needs /proc to count open descriptors')
     def test_loading_scripts_does_not_leak_file_descriptors(self):
         """Every one-shot script used to leave its temp file open; past ~1000 calls select() on the
@@ -177,10 +220,97 @@ class TestKWinInterfaceOneShot(unittest.TestCase):
 
         with patch.object(kde, 'SessionBus'):
             for _ in range(20):
-                iface._load_script('let result = 1;')
-                os.unlink(iface.script_fn)
+                _, script_fn = iface._load_script('let result = 1;')
+                os.unlink(script_fn)
 
         self.assertEqual(len(os.listdir('/proc/self/fd')), before)
+
+    def test_concurrent_run_calls_do_not_collide(self):
+        """Overlapping run() calls from multiple threads must not delete each other's temp files or steal replies."""
+        import json
+        import threading
+        import time
+
+        iface = _make_kwin_interface()
+        errors = []
+        results = {}
+        created_files = []
+
+        class FakeScripting:
+            def __init__(self):
+                self.counter = 0
+                self.names = {}
+
+            def loadScript(self, fn):
+                created_files.append(fn)
+                if not os.path.exists(fn):
+                    raise FileNotFoundError(fn)
+                with open(fn) as f:
+                    content = f.read()
+                self.counter += 1
+                self.names[f'Script{self.counter}'] = 's1' if '"s1"' in content else 's2'
+                return self.counter
+
+        scripting = FakeScripting()
+
+        class FakeScriptObj:
+            def __init__(self, script_id):
+                self.script_id = script_id
+
+            def run(self):
+                # Yield slightly to maximize overlap if locking were absent
+                time.sleep(0.01)
+                name = scripting.names[self.script_id]
+                val = 1 if name == 's1' else 2
+                iface.listener.response_queue.put(json.dumps([name, val]))
+
+            def stop(self):
+                pass
+
+        class FakeBus:
+            def get(self, service, path):
+                if path == '/Scripting':
+                    return scripting
+                return FakeScriptObj(path.rsplit('/', 1)[-1])
+
+        def worker(name):
+            try:
+                results[name] = iface.run(f'let result = "{name}";', script_name=name, response_expected=True)
+            except Exception as exc:
+                errors.append(exc)
+
+        with patch.object(kde, 'SessionBus', return_value=FakeBus()):
+            t1 = threading.Thread(target=worker, args=('s1',))
+            t2 = threading.Thread(target=worker, args=('s2',))
+            t1.start()
+            t2.start()
+            t1.join()
+            t2.join()
+
+        self.assertEqual(errors, [])
+        self.assertEqual(results, {'s1': 1, 's2': 2})
+        for fn in created_files:
+            self.assertFalse(os.path.exists(fn))
+
+    def test_cached_signal_lookup_does_not_wait_for_run_lock(self):
+        """Cached signal lookups must return immediately even when _run_lock is held."""
+        import threading
+        import time
+
+        iface = _make_kwin_interface()
+        iface.signal_scripts = {'get_active_window': 'Script1'}
+        iface.signal_response_cache['get_active_window'] = [{'caption': 'Kate'}, 1]
+
+        iface._run_lock.acquire()
+        try:
+            start = time.monotonic()
+            result = iface.run('', script_name='get_active_window', response_expected=True)
+            elapsed = time.monotonic() - start
+        finally:
+            iface._run_lock.release()
+
+        self.assertEqual(result, [{'caption': 'Kate'}, 1])
+        self.assertLess(elapsed, 0.5)
 
 
 # ---------------------------------------------------------------------------
