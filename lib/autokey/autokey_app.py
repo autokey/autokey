@@ -57,6 +57,10 @@ class AutokeyApplication:
     class. Exceptions might be made for async?
     """
 
+    #  The front ends replace this with their configuration window. It has to exist from the start, because the file
+    #  monitor is started in __init__() and can report changes before the front end has created its window.
+    configWindow = None
+
     def __init__(self, argv: list=sys.argv, UI=None):
         super().__init__() # Forward any arguments
         # self.handler = CallbackEventHandler()
