@@ -52,8 +52,14 @@ _DIGITIZER_BUTTON_CODES = range(320, 338)
 
 
 def _merge_uinput_capabilities(device_paths, name):
+    """Create a uinput device with the combined capabilities of the given input devices."""
+    return evdev.UInput(events=_merged_event_capabilities(device_paths), name=name)
+
+
+def _merged_event_capabilities(device_paths):
     """
-    Like evdev.UInput.from_device(), but works around two issues that can
+    The combined capabilities of the given input devices, as evdev.UInput wants them. This is
+    like evdev.UInput.from_device(), but works around two issues that can
     make libinput silently ignore the resulting combined device on Wayland,
     dropping every keystroke and mouse event AutoKey generates with no
     error from AutoKey itself (see issue #1247):
@@ -96,7 +102,24 @@ def _merge_uinput_capabilities(device_paths, name):
             code for code in all_capabilities[e.EV_KEY] if code not in _DIGITIZER_BUTTON_CODES
         }
 
-    return evdev.UInput(events=all_capabilities, name=name)
+    return all_capabilities
+
+
+def _uinput_capabilities(ui, device_paths):
+    """
+    The capabilities of the uinput device we just created, with event names resolved.
+
+    evdev answers this by opening the new device's node in /dev/input, which it only finds once udev has made it
+    accessible. It waits up to two seconds for that and then gives up, and the lookup was seen to fail that way on a
+    healthy system, which stopped AutoKey from starting. Nothing else here needs the node, as events are written
+    through the file descriptor, so fall back to the capabilities the device was created with.
+    """
+    try:
+        return ui.capabilities(verbose=True)
+    except evdev.uinput.UInputError as ex:
+        logger.warning("Could not open the node of the new uinput device (%s), "
+                       "using the capabilities it was created with instead.", ex)
+        return dict(evdev.util.resolve_ecodes_dict(_merged_event_capabilities(device_paths)))
 
 
 # Letter-key codes (e.KEY_A..e.KEY_Z, not contiguous -- built from the names
@@ -323,7 +346,7 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
             # creating a uinput device with the combined capabilities of the user's mouse and keyboard
             # this will undoubtedly cause issues if user attempts to send signals not supported by their devices
             self.ui = _merge_uinput_capabilities(self.device_paths, "autokey mouse and keyboard")
-            self.capabilities = self.ui.capabilities(verbose=True)
+            self.capabilities = _uinput_capabilities(self.ui, self.device_paths)
             logger.debug("UInput device capabilities: {}".format(self.capabilities))
             logger.info("Supports ABS Movement: {}".format(self.supports_abs()))
             logger.info("Supports REL Movement: {}".format(self.supports_rel()))

@@ -784,3 +784,55 @@ def test_mouse_release_releases_the_button_even_if_the_move_fails(monkeypatch):
         uinput_interface.UInputInterface.mouse_release.__wrapped__(interface, 10, 20, Button.LEFT)
 
     interface.ui.write.assert_any_call(e.EV_KEY, 272, 0)
+
+
+def _uinput_without_device_node():
+    """What evdev.UInput looks like when it could not find or open its device node."""
+    ui = MagicMock()
+    ui.capabilities.side_effect = uinput_interface.evdev.uinput.UInputError(
+        "input device not opened - cannot read capabilities")
+    return ui
+
+
+def _interface_with_capabilities(capabilities):
+    interface = uinput_interface.UInputInterface.__new__(uinput_interface.UInputInterface)
+    interface.capabilities = capabilities
+    return interface
+
+
+def test_uinput_capabilities_uses_the_device_when_it_can_be_read():
+    ui = MagicMock()
+    assert uinput_interface._uinput_capabilities(ui, ["/dev/input/eventX"]) is ui.capabilities.return_value
+    ui.capabilities.assert_called_once_with(verbose=True)
+
+
+def test_uinput_capabilities_falls_back_when_the_device_node_was_not_found():
+    """
+    evdev gives up after two seconds if udev has not made the new device's node accessible, and then cannot
+    answer capabilities(). That made AutoKey fail to start ("Unable to create UInput device"), although
+    the device itself had been created and works through its file descriptor.
+    """
+    absinfo = AbsInfo(value=0, min=0, max=65535, fuzz=0, flat=0, resolution=1)
+    device = _fake_device({
+        e.EV_KEY: [e.KEY_A, e.BTN_LEFT],
+        e.EV_REL: [e.REL_X, e.REL_Y],
+        e.EV_ABS: [(e.ABS_X, absinfo), (e.ABS_Y, absinfo)],
+    })
+
+    with patch.object(uinput_interface.evdev, "InputDevice", return_value=device):
+        capabilities = uinput_interface._uinput_capabilities(_uinput_without_device_node(), ["/dev/input/eventX"])
+
+    interface = _interface_with_capabilities(capabilities)
+    assert interface.supports_abs()
+    assert interface.supports_rel()
+
+
+def test_uinput_capabilities_fallback_reports_missing_axes():
+    device = _fake_device({e.EV_KEY: [e.KEY_A]})
+
+    with patch.object(uinput_interface.evdev, "InputDevice", return_value=device):
+        capabilities = uinput_interface._uinput_capabilities(_uinput_without_device_node(), ["/dev/input/eventX"])
+
+    interface = _interface_with_capabilities(capabilities)
+    assert not interface.supports_abs()
+    assert not interface.supports_rel()
