@@ -106,8 +106,8 @@ msgstr ""
 msgid "<b>User Module Folder</b>"
 msgstr ""
 
-msgid "A desktop automation utility for Linux and X11."
-msgstr ""
+msgid "A desktop automation utility for Linux (X11 and Wayland)."
+msgstr "Desktop automation, but make it easy. Linux (X11 and Wayland), no cap."
 
 msgid "Abbr."
 msgstr ""
@@ -170,7 +170,9 @@ msgstr "Are you sure you wanna yeet the %s?"
 msgid ""
 "Are you sure you want to delete the '{deleted_folder}' folder and all the "
 "items in it?"
-msgstr "Are you sure you wanna yeet the '{deleted_folder}' folder and everything in it?"
+msgstr ""
+"Are you sure you wanna yeet the '{deleted_folder}' folder and everything in "
+"it?"
 
 #, python-brace-format
 msgid ""
@@ -408,6 +410,10 @@ msgstr ""
 msgid "General"
 msgstr "Vibes"
 
+#, python-brace-format
+msgid "Help: {url}"
+msgstr "Help (we got you): {url}"
+
 msgid "Hotkey"
 msgstr ""
 
@@ -540,6 +546,9 @@ msgstr "Online _Help (send help)"
 
 msgid "Open"
 msgstr "Pull up"
+
+msgid "Otherwise, enter the following, then reboot:"
+msgstr "If not, run the following, then reboot. It's giving fix:"
 
 msgid "Paste the last cut/copied item"
 msgstr ""
@@ -816,7 +825,10 @@ msgid ""
 "The hotkey '{hotkey}' is already in use by {conflicting_item}.\n"
 "\n"
 "Assign it anyway?"
-msgstr "The hotkey '{hotkey}' is already taken by {conflicting_item}.\n\nSteal it anyway?"
+msgstr ""
+"The hotkey '{hotkey}' is already taken by {conflicting_item}.\n"
+"\n"
+"Steal it anyway?"
 
 #, python-format
 msgid "The hotkey is already in use for %s."
@@ -853,6 +865,9 @@ msgid ""
 "this directory.\n"
 "Continue?"
 msgstr ""
+
+msgid "The sudo commands need administrator rights.  If you do not have them, or someone else manages this computer, see the help page before changing anything."
+msgstr "The sudo commands need admin rights, bestie.  If you don't have them, or someone else runs this computer, peep the help page before you change anything."
 
 msgid "There are unsaved changes. Would you like to save them?"
 msgstr "You've got unsaved changes. Wanna save them or nah?"
@@ -939,19 +954,8 @@ msgstr "A hotkey needs a key, bestie."
 msgid "You must specify at least one abbreviation"
 msgstr "Gotta give at least one abbrev, bestie"
 
-msgid ""
-"Your user id is not configured to run AutoKey under Wayland.  If this is "
-"your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering these two commands, then "
-"rebooting:"
-msgstr ""
-
-msgid ""
-"Your user id is not configured to run AutoKey under Wayland.  If this is "
-"your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering this command, then "
-"rebooting:"
-msgstr ""
+msgid "Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again."
+msgstr "Your user id is not set up to run AutoKey under Wayland, which is kinda sus.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> and starting AutoKey again. Lowkey that fixes it."
 
 msgid "_Add"
 msgstr "_Add (slay)"
@@ -1092,12 +1096,8 @@ msgid ""
 msgstr ""
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
-msgid ""
-"<html><head/><body><p>AutoKey is a desktop automation utility for Linux and "
-"X11.</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span "
-"style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub</"
-"span></a></p></body></html>"
-msgstr ""
+msgid "<html><head/><body><p>AutoKey is a desktop automation utility for Linux (X11 and Wayland).</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub</span></a></p></body></html>"
+msgstr "<html><head/><body><p>AutoKey is a desktop automation utility for Linux (X11 and Wayland), no cap.</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub (go touch grass, then check it out)</span></a></p></body></html>"
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
 msgid "About"
@@ -1313,8 +1313,60 @@ msgid "Used system tray icon theme:"
 msgstr ""
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "AltGr"
+msgstr "AltGr (the secret level)"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Alt"
+msgstr "Any Alt, we're not picky"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Control"
+msgstr "Any Control, we're not picky"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Hyper"
+msgstr "Any Hyper, we're not picky"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Meta"
+msgstr "Any Meta, we're not picky"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Shift"
+msgstr "Any Shift, we're not picky"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Super"
+msgstr "Any Super, we're not picky"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
 msgid "Key: (None)"
 msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Alt key"
+msgstr "Left Alt or right Alt, either one hits, no cap"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Control key"
+msgstr "Left Control or right Control, either one hits, no cap"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Hyper key"
+msgstr "Left Hyper or right Hyper, either one hits, no cap"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Meta key"
+msgstr "Left Meta or right Meta, either one hits, no cap"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Shift key"
+msgstr "Left Shift or right Shift, either one hits, no cap"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Super key"
+msgstr "Left Super or right Super, either one hits, no cap"
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui
 msgid "Modifiers:"
