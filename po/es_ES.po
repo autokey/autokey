@@ -112,8 +112,9 @@ msgstr "<b>Dispositivos UInput</b>"
 msgid "<b>User Module Folder</b>"
 msgstr "<b>Carpeta de módulos del usuario</b>"
 
-msgid "A desktop automation utility for Linux and X11."
-msgstr "Una utilidad de automatización del escritorio para Linux y X11."
+
+msgid "A desktop automation utility for Linux (X11 and Wayland)."
+msgstr "Una utilidad de automatización del escritorio para Linux (X11 y Wayland)."
 
 msgid "Abbr."
 msgstr "Abrev."
@@ -438,6 +439,10 @@ msgstr "Tema de GTKSource (requiere reiniciar):"
 msgid "General"
 msgstr "General"
 
+#, python-brace-format
+msgid "Help: {url}"
+msgstr "Ayuda: {url}"
+
 msgid "Hotkey"
 msgstr "Atajo de teclado"
 
@@ -583,6 +588,10 @@ msgstr "_Ayuda en línea"
 
 msgid "Open"
 msgstr "Abrir"
+
+
+msgid "Otherwise, enter the following, then reboot:"
+msgstr "De lo contrario, introduzca lo siguiente y reinicie:"
 
 msgid "Paste the last cut/copied item"
 msgstr "Pegar el último elemento cortado o copiado"
@@ -922,6 +931,10 @@ msgstr ""
 "no estén relacionados con AutoKey.\n"
 "¿Desea continuar?"
 
+
+msgid "The sudo commands need administrator rights.  If you do not have them, or someone else manages this computer, see the help page before changing anything."
+msgstr "Los comandos sudo necesitan derechos de administrador.  Si no los tiene, o si otra persona administra este equipo, consulte la página de ayuda antes de cambiar nada."
+
 msgid "There are unsaved changes. Would you like to save them?"
 msgstr "Hay cambios sin guardar. ¿Desea guardarlos?"
 
@@ -1009,27 +1022,9 @@ msgstr "Debe especificar una tecla para el atajo de teclado."
 msgid "You must specify at least one abbreviation"
 msgstr "Debe especificar al menos una abreviatura"
 
-msgid ""
-"Your user id is not configured to run AutoKey under Wayland.  If this is "
-"your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering these two commands, then "
-"rebooting:"
-msgstr ""
-"Su identificador de usuario no está configurado para ejecutar AutoKey en "
-"Wayland.  Si es la <b>primera vez</b> que ejecuta AutoKey, pruebe a "
-"<b>reiniciar</b> el sistema y a iniciar AutoKey de nuevo.  En caso "
-"contrario, pruebe a introducir estos dos comandos y reinicie después:"
 
-msgid ""
-"Your user id is not configured to run AutoKey under Wayland.  If this is "
-"your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering this command, then "
-"rebooting:"
-msgstr ""
-"Su identificador de usuario no está configurado para ejecutar AutoKey en "
-"Wayland.  Si es la <b>primera vez</b> que ejecuta AutoKey, pruebe a "
-"<b>reiniciar</b> el sistema y a iniciar AutoKey de nuevo.  En caso "
-"contrario, pruebe a introducir este comando y reinicie después:"
+msgid "Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again."
+msgstr "Su identificador de usuario no está configurado para ejecutar AutoKey en Wayland.  Si es la <b>primera vez</b> que ejecuta AutoKey, intente <b>reiniciar</b> el sistema y volver a iniciar AutoKey."
 
 msgid "_Add"
 msgstr "_Añadir"
@@ -1185,16 +1180,8 @@ msgstr ""
 "\">AutoKey (Qt)</span></p><p><br/></p></body></html>"
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
-msgid ""
-"<html><head/><body><p>AutoKey is a desktop automation utility for Linux and "
-"X11.</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span "
-"style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub</"
-"span></a></p></body></html>"
-msgstr ""
-"<html><head/><body><p>AutoKey es una utilidad de automatización del "
-"escritorio para Linux y X11.</p><p>Sitio web: <a href=\"https://github.com/"
-"autokey/autokey\"><span style=\" text-decoration: underline; color:#2980b9;"
-"\">AutoKey en GitHub</span></a></p></body></html>"
+msgid "<html><head/><body><p>AutoKey is a desktop automation utility for Linux (X11 and Wayland).</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub</span></a></p></body></html>"
+msgstr "<html><head/><body><p>AutoKey es una utilidad de automatización del escritorio para Linux (X11 y Wayland).</p><p>Sitio web: <a href=\"https://github.com/autokey/autokey\"><span style=\" text-decoration: underline; color:#2980b9;\">AutoKey en GitHub</span></a></p></body></html>"
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
 msgid "About"
@@ -1444,8 +1431,60 @@ msgid "Used system tray icon theme:"
 msgstr "Tema del icono de la bandeja del sistema:"
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "AltGr"
+msgstr "AltGr"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Alt"
+msgstr "Cualquier Alt"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Control"
+msgstr "Cualquier Control"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Hyper"
+msgstr "Cualquier Hyper"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Meta"
+msgstr "Cualquier Meta"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Shift"
+msgstr "Cualquier Shift"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Super"
+msgstr "Cualquier Super"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
 msgid "Key: (None)"
 msgstr "Tecla: (Ninguna)"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Alt key"
+msgstr "Coincide con la tecla Alt izquierda o derecha"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Control key"
+msgstr "Coincide con la tecla Control izquierda o derecha"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Hyper key"
+msgstr "Coincide con la tecla Hyper izquierda o derecha"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Meta key"
+msgstr "Coincide con la tecla Meta izquierda o derecha"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Shift key"
+msgstr "Coincide con la tecla Shift izquierda o derecha"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Super key"
+msgstr "Coincide con la tecla Super izquierda o derecha"
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui
 msgid "Modifiers:"
@@ -1834,3 +1873,39 @@ msgstr ""
 #: lib/autokey/qtui/resources/ui/window_filter_settings_dialog.ui
 msgid "Window title or class"
 msgstr "Título o clase de la ventana"
+
+#~ msgid "A desktop automation utility for Linux and X11."
+#~ msgstr "Una utilidad de automatización del escritorio para Linux y X11."
+
+#~ msgid ""
+#~ "Your user id is not configured to run AutoKey under Wayland.  If this is "
+#~ "your <b>first time</b> running AutoKey, try <b>rebooting</b> your system "
+#~ "and starting AutoKey again.  Otherwise, try entering these two commands, "
+#~ "then rebooting:"
+#~ msgstr ""
+#~ "Su identificador de usuario no está configurado para ejecutar AutoKey en "
+#~ "Wayland.  Si es la <b>primera vez</b> que ejecuta AutoKey, pruebe a "
+#~ "<b>reiniciar</b> el sistema y a iniciar AutoKey de nuevo.  En caso "
+#~ "contrario, pruebe a introducir estos dos comandos y reinicie después:"
+
+#~ msgid ""
+#~ "Your user id is not configured to run AutoKey under Wayland.  If this is "
+#~ "your <b>first time</b> running AutoKey, try <b>rebooting</b> your system "
+#~ "and starting AutoKey again.  Otherwise, try entering this command, then "
+#~ "rebooting:"
+#~ msgstr ""
+#~ "Su identificador de usuario no está configurado para ejecutar AutoKey en "
+#~ "Wayland.  Si es la <b>primera vez</b> que ejecuta AutoKey, pruebe a "
+#~ "<b>reiniciar</b> el sistema y a iniciar AutoKey de nuevo.  En caso "
+#~ "contrario, pruebe a introducir este comando y reinicie después:"
+
+#~ msgid ""
+#~ "<html><head/><body><p>AutoKey is a desktop automation utility for Linux "
+#~ "and X11.</p><p>Website: <a href=\"https://github.com/autokey/"
+#~ "autokey\"><span style=\" text-decoration: underline; color:#2980b9;"
+#~ "\">AutoKey on GitHub</span></a></p></body></html>"
+#~ msgstr ""
+#~ "<html><head/><body><p>AutoKey es una utilidad de automatización del "
+#~ "escritorio para Linux y X11.</p><p>Sitio web: <a href=\"https://github."
+#~ "com/autokey/autokey\"><span style=\" text-decoration: underline; color:"
+#~ "#2980b9;\">AutoKey en GitHub</span></a></p></body></html>"

@@ -101,7 +101,7 @@ msgstr ""
 msgid "<b>User Module Folder</b>"
 msgstr ""
 
-msgid "A desktop automation utility for Linux and X11."
+msgid "A desktop automation utility for Linux (X11 and Wayland)."
 msgstr ""
 
 msgid "Abbr."
@@ -403,6 +403,10 @@ msgstr ""
 msgid "General"
 msgstr ""
 
+#, python-brace-format
+msgid "Help: {url}"
+msgstr ""
+
 msgid "Hotkey"
 msgstr ""
 
@@ -531,6 +535,9 @@ msgid "Online _Help"
 msgstr ""
 
 msgid "Open"
+msgstr ""
+
+msgid "Otherwise, enter the following, then reboot:"
 msgstr ""
 
 msgid "Paste the last cut/copied item"
@@ -838,6 +845,12 @@ msgid ""
 "Continue?"
 msgstr ""
 
+msgid ""
+"The sudo commands need administrator rights.  If you do not have them, or "
+"someone else manages this computer, see the help page before changing "
+"anything."
+msgstr ""
+
 msgid "There are unsaved changes. Would you like to save them?"
 msgstr ""
 
@@ -926,15 +939,7 @@ msgstr ""
 msgid ""
 "Your user id is not configured to run AutoKey under Wayland.  If this is "
 "your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering these two commands, then "
-"rebooting:"
-msgstr ""
-
-msgid ""
-"Your user id is not configured to run AutoKey under Wayland.  If this is "
-"your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering this command, then "
-"rebooting:"
+"starting AutoKey again."
 msgstr ""
 
 msgid "_Add"
@@ -1077,10 +1082,10 @@ msgstr ""
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
 msgid ""
-"<html><head/><body><p>AutoKey is a desktop automation utility for Linux and "
-"X11.</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span "
-"style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub</"
-"span></a></p></body></html>"
+"<html><head/><body><p>AutoKey is a desktop automation utility for Linux (X11 "
+"and Wayland).</p><p>Website: <a href=\"https://github.com/autokey/"
+"autokey\"><span style=\" text-decoration: underline; color:#2980b9;"
+"\">AutoKey on GitHub</span></a></p></body></html>"
 msgstr ""
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
@@ -1297,7 +1302,59 @@ msgid "Used system tray icon theme:"
 msgstr ""
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "AltGr"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Alt"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Control"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Hyper"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Meta"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Shift"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Super"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
 msgid "Key: (None)"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Alt key"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Control key"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Hyper key"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Meta key"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Shift key"
+msgstr ""
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Super key"
 msgstr ""
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui

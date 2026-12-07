@@ -112,8 +112,9 @@ msgstr "<b>UInput デバイス</b>"
 msgid "<b>User Module Folder</b>"
 msgstr "<b>ユーザーモジュールフォルダー</b>"
 
-msgid "A desktop automation utility for Linux and X11."
-msgstr "Linux と X11 向けのデスクトップ自動化ユーティリティです。"
+
+msgid "A desktop automation utility for Linux (X11 and Wayland)."
+msgstr "Linux (X11 および Wayland) 用のデスクトップ自動化ユーティリティ。"
 
 msgid "Abbr."
 msgstr "略語"
@@ -435,6 +436,10 @@ msgstr "GTKSource テーマ(再起動が必要):"
 msgid "General"
 msgstr "全般"
 
+#, python-brace-format
+msgid "Help: {url}"
+msgstr "ヘルプ: {url}"
+
 msgid "Hotkey"
 msgstr "ホットキー"
 
@@ -579,6 +584,10 @@ msgstr "オンラインヘルプ(_H)"
 
 msgid "Open"
 msgstr "開く"
+
+
+msgid "Otherwise, enter the following, then reboot:"
+msgstr "そうでない場合は、次のコマンドを入力してから再起動してください:"
 
 msgid "Paste the last cut/copied item"
 msgstr "最後に切り取りまたはコピーしたアイテムを貼り付けます"
@@ -915,6 +924,10 @@ msgstr ""
 "失われる可能性があります。\n"
 "続行しますか?"
 
+
+msgid "The sudo commands need administrator rights.  If you do not have them, or someone else manages this computer, see the help page before changing anything."
+msgstr "sudo コマンドには管理者権限が必要です。権限がない場合や、他の人がこのコンピューターを管理している場合は、変更する前にヘルプページを参照してください。"
+
 msgid "There are unsaved changes. Would you like to save them?"
 msgstr "未保存の変更があります。保存しますか?"
 
@@ -1002,27 +1015,9 @@ msgstr "ホットキーのキーを指定してください。"
 msgid "You must specify at least one abbreviation"
 msgstr "略語を 1 つ以上指定してください"
 
-msgid ""
-"Your user id is not configured to run AutoKey under Wayland.  If this is "
-"your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering these two commands, then "
-"rebooting:"
-msgstr ""
-"お使いのユーザー ID は、Wayland で AutoKey を実行するように設定されていませ"
-"ん。AutoKey を<b>初めて</b>実行する場合は、システムを<b>再起動</b>してから、"
-"もう一度 AutoKey を起動してみてください。それでも解決しない場合は、次の 2 つ"
-"のコマンドを入力してから再起動してください:"
 
-msgid ""
-"Your user id is not configured to run AutoKey under Wayland.  If this is "
-"your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and "
-"starting AutoKey again.  Otherwise, try entering this command, then "
-"rebooting:"
-msgstr ""
-"お使いのユーザー ID は、Wayland で AutoKey を実行するように設定されていませ"
-"ん。AutoKey を<b>初めて</b>実行する場合は、システムを<b>再起動</b>してから、"
-"もう一度 AutoKey を起動してみてください。それでも解決しない場合は、次のコマン"
-"ドを入力してから再起動してください:"
+msgid "Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again."
+msgstr "お使いのユーザー ID は、Wayland 上で AutoKey を実行するように設定されていません。AutoKey を初めて実行する場合は、システムを<b>再起動</b>してから、もう一度 AutoKey を起動してみてください。"
 
 msgid "_Add"
 msgstr "追加(_A)"
@@ -1176,16 +1171,8 @@ msgstr ""
 "\">AutoKey (Qt)</span></p><p><br/></p></body></html>"
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
-msgid ""
-"<html><head/><body><p>AutoKey is a desktop automation utility for Linux and "
-"X11.</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span "
-"style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub</"
-"span></a></p></body></html>"
-msgstr ""
-"<html><head/><body><p>AutoKey は Linux と X11 向けのデスクトップ自動化ユー"
-"ティリティです。</p><p>ウェブサイト: <a href=\"https://github.com/autokey/"
-"autokey\"><span style=\" text-decoration: underline; color:#2980b9;\">GitHub "
-"の AutoKey</span></a></p></body></html>"
+msgid "<html><head/><body><p>AutoKey is a desktop automation utility for Linux (X11 and Wayland).</p><p>Website: <a href=\"https://github.com/autokey/autokey\"><span style=\" text-decoration: underline; color:#2980b9;\">AutoKey on GitHub</span></a></p></body></html>"
+msgstr "<html><head/><body><p>AutoKey は Linux (X11 および Wayland) 用のデスクトップ自動化ユーティリティです。</p><p>ウェブサイト: <a href=\"https://github.com/autokey/autokey\"><span style=\" text-decoration: underline; color:#2980b9;\">GitHub の AutoKey</span></a></p></body></html>"
 
 #: lib/autokey/qtui/resources/ui/about_autokey_dialog.ui
 msgid "About"
@@ -1431,8 +1418,60 @@ msgid "Used system tray icon theme:"
 msgstr "使用するシステムトレイアイコンのテーマ:"
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "AltGr"
+msgstr "AltGr"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Alt"
+msgstr "いずれかの Alt"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Control"
+msgstr "いずれかの Control"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Hyper"
+msgstr "いずれかの Hyper"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Meta"
+msgstr "いずれかの Meta"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Shift"
+msgstr "いずれかの Shift"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Any Super"
+msgstr "いずれかの Super"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
 msgid "Key: (None)"
 msgstr "キー: (なし)"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Alt key"
+msgstr "左右どちらの Alt キーにも一致します"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Control key"
+msgstr "左右どちらの Control キーにも一致します"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Hyper key"
+msgstr "左右どちらの Hyper キーにも一致します"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Meta key"
+msgstr "左右どちらの Meta キーにも一致します"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Shift key"
+msgstr "左右どちらの Shift キーにも一致します"
+
+#: lib/autokey/qtui/resources/ui/hotkeysettings.ui
+msgid "Match either the left or the right Super key"
+msgstr "左右どちらの Super キーにも一致します"
 
 #: lib/autokey/qtui/resources/ui/hotkeysettings.ui
 msgid "Modifiers:"
@@ -1815,3 +1854,39 @@ msgstr ""
 #: lib/autokey/qtui/resources/ui/window_filter_settings_dialog.ui
 msgid "Window title or class"
 msgstr "ウィンドウのタイトルまたはクラス"
+
+#~ msgid "A desktop automation utility for Linux and X11."
+#~ msgstr "Linux と X11 向けのデスクトップ自動化ユーティリティです。"
+
+#~ msgid ""
+#~ "Your user id is not configured to run AutoKey under Wayland.  If this is "
+#~ "your <b>first time</b> running AutoKey, try <b>rebooting</b> your system "
+#~ "and starting AutoKey again.  Otherwise, try entering these two commands, "
+#~ "then rebooting:"
+#~ msgstr ""
+#~ "お使いのユーザー ID は、Wayland で AutoKey を実行するように設定されていま"
+#~ "せん。AutoKey を<b>初めて</b>実行する場合は、システムを<b>再起動</b>してか"
+#~ "ら、もう一度 AutoKey を起動してみてください。それでも解決しない場合は、次"
+#~ "の 2 つのコマンドを入力してから再起動してください:"
+
+#~ msgid ""
+#~ "Your user id is not configured to run AutoKey under Wayland.  If this is "
+#~ "your <b>first time</b> running AutoKey, try <b>rebooting</b> your system "
+#~ "and starting AutoKey again.  Otherwise, try entering this command, then "
+#~ "rebooting:"
+#~ msgstr ""
+#~ "お使いのユーザー ID は、Wayland で AutoKey を実行するように設定されていま"
+#~ "せん。AutoKey を<b>初めて</b>実行する場合は、システムを<b>再起動</b>してか"
+#~ "ら、もう一度 AutoKey を起動してみてください。それでも解決しない場合は、次"
+#~ "のコマンドを入力してから再起動してください:"
+
+#~ msgid ""
+#~ "<html><head/><body><p>AutoKey is a desktop automation utility for Linux "
+#~ "and X11.</p><p>Website: <a href=\"https://github.com/autokey/"
+#~ "autokey\"><span style=\" text-decoration: underline; color:#2980b9;"
+#~ "\">AutoKey on GitHub</span></a></p></body></html>"
+#~ msgstr ""
+#~ "<html><head/><body><p>AutoKey は Linux と X11 向けのデスクトップ自動化ユー"
+#~ "ティリティです。</p><p>ウェブサイト: <a href=\"https://github.com/autokey/"
+#~ "autokey\"><span style=\" text-decoration: underline; color:#2980b9;"
+#~ "\">GitHub の AutoKey</span></a></p></body></html>"
