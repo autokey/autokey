@@ -11,6 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from autokey.i18n import _
+
 try:
     logger = __import__("autokey.logger").logger.get_logger(__name__)
 except Exception:
@@ -117,7 +119,7 @@ def waylandChecks():
 
     #  If there was a problem, throw up a popup box
     if extension_missing or group_missing or uinput_blocked:
-        title = 'AutoKey System Configuration Needed'
+        title = _('AutoKey System Configuration Needed')
         __show_popup(title, _setup_message(user, group, group_missing, uinput_blocked, extension_missing))
         return False
 
@@ -138,19 +140,19 @@ def _setup_message(user, group, group_missing, uinput_blocked, extension_missing
     if extension_missing:
         commands.append('gnome-extensions install --force /usr/share/autokey/gnome-shell-extension/autokey-gnome-extension@autokey.shell-extension.zip')
 
-    paragraphs = ['Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again.']
+    paragraphs = [_('Your user id is not configured to run AutoKey under Wayland.  If this is your <b>first time</b> running AutoKey, try <b>rebooting</b> your system and starting AutoKey again.')]
     if commands:
-        paragraphs.append('Otherwise, enter the following, then reboot:')
+        paragraphs.append(_('Otherwise, enter the following, then reboot:'))
         paragraphs.append('<br />'.join(commands))
     if needs_sudo:
-        paragraphs.append('The sudo commands need administrator rights.  If you do not have them, or someone else manages this computer, see the help page before changing anything.')
-    paragraphs.append(f'Help: {WAYLAND_HELP_URL}')
+        paragraphs.append(_('The sudo commands need administrator rights.  If you do not have them, or someone else manages this computer, see the help page before changing anything.'))
+    paragraphs.append(_('Help: {url}').format(url=WAYLAND_HELP_URL))
     return '<br /><br />'.join(paragraphs)
 
 def __show_unsupported_desktop_popup():
         dte = os.environ.get('XDG_SESSION_DESKTOP') or os.environ.get('DESKTOP_SESSION') or 'unknown'
-        title = 'Unsupported Desktop Environment'
-        message = f'AutoKey does not support the "{dte}" desktop environment on a system that uses the Wayland window manager like this one. The "{dte}" desktop environment is supported under X11, but not here under Wayland.  Future development may remove this restriction, please stay tuned.'
+        title = _('Unsupported Desktop Environment')
+        message = _('AutoKey does not support the "{dte}" desktop environment on a system that uses the Wayland window manager like this one. The "{dte}" desktop environment is supported under X11, but not here under Wayland.  Future development may remove this restriction, please stay tuned.').format(dte=dte)
         __show_popup(title, message)
 
 #  Show popup using kdialog, if it's installed, or zenity, otherwise write the
