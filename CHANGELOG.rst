@@ -33,11 +33,28 @@ Wayland support
 - The popup for a failed Wayland setup check now shows the commands for the
   checks that failed and links to a wiki page on setup and permissions.
   Fixes `#1353 <https://github.com/autokey/autokey/issues/1353>`__. (`#1360`_)
+- KDE Wayland: two scripts running at the same time could receive each other's replies
+  from KWin, so a script could get the wrong window or mouse position. ``KWinInterface.run()``
+  now handles one request at a time, ignores replies left over from earlier requests, and
+  removes its temporary script file even when stopping the KWin script fails.
+  Fixes `#1349 <https://github.com/autokey/autokey/issues/1349>`__. (`#1361`_, `#1364`_)
+- AutoKey no longer fails to start with ``input device not opened - cannot read capabilities``
+  when evdev cannot find the device node of the new virtual keyboard right away. It now uses
+  the capabilities the device was created with. (`#1366`_)
 
 Keyboard, hotkeys, and input handling
 ------------------------------------------
 - Fix abbreviations containing shifted characters, such as ``!``, not
   triggering. Fixes `#1334 <https://github.com/autokey/autokey/issues/1334>`__. (`#1336`_, `#1337`_)
+
+Startup and logging
+---------------------
+- Fix the file monitor thread crashing on a first run, when AutoKey creates its configuration
+  files before the front end has created its window. Changes to the configuration files
+  were then not noticed for the rest of the session. (`#1365`_)
+- The log, and ``--version``, now show which commit AutoKey is running from, for example
+  ``0.97.0-beta.0 (v0.97.0-beta.0-39-g2675f8c, 2026-12-03 22:55:47 -0500)``. Fixes
+  `#1356 <https://github.com/autokey/autokey/issues/1356>`__. (`#1362`_)
 
 Packaging and installation
 -----------------------------
@@ -434,6 +451,11 @@ Other changes
 .. _`#1358`: https://github.com/autokey/autokey/pull/1358
 .. _`#1359`: https://github.com/autokey/autokey/pull/1359
 .. _`#1360`: https://github.com/autokey/autokey/pull/1360
+.. _`#1361`: https://github.com/autokey/autokey/pull/1361
+.. _`#1362`: https://github.com/autokey/autokey/pull/1362
+.. _`#1364`: https://github.com/autokey/autokey/pull/1364
+.. _`#1365`: https://github.com/autokey/autokey/pull/1365
+.. _`#1366`: https://github.com/autokey/autokey/pull/1366
 
 .. _its counterpart: https://github.com/autokey/autokey/blob/master/.github/ISSUE_TEMPLATE/config.yml
 .. _PEP 440: https://peps.python.org/pep-0440/
