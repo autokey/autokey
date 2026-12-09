@@ -1,3 +1,9 @@
+autokey (0.97.0~beta.1) noble; urgency=medium
+
+  * Second beta release of 0.97.0.
+
+ -- Chris Lee <github@chrislee.dhs.org>  Tue, 08 Dec 2026 20:43:40 -0500
+
 autokey (0.97.0~beta.0) noble; urgency=medium
 
   * First beta release of the new version.
