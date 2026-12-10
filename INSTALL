@@ -16,3 +16,31 @@ sudo dpkg --install autokey-qt_<version>.deb autokey-common_<version>.deb
 
 After dpkg finished, run this to install any missing dependencies:
 sudo apt-get install -f
+
+Running from a checkout without installing
+------------------------------------------
+
+To try your changes without installing them, run the launcher scripts from the
+root of the clone with the clone's lib directory on the module search path:
+
+PYTHONPATH=lib ./autokey-qt
+PYTHONPATH=lib ./autokey-gtk
+
+The launcher scripts do not add lib/ to the search path themselves. Without
+PYTHONPATH=lib, Python imports whichever copy of AutoKey is installed on the
+system (from a .deb package or pip) and ignores your checkout. If no copy is
+installed the launcher fails to import autokey, and if an older release is
+installed you end up testing the old code.
+
+To confirm which copy is running, check the version:
+
+PYTHONPATH=lib ./autokey-qt --version
+
+A checkout reports the commit it runs from in parentheses, for example
+"0.97.0-beta.1 (v0.97.0-beta.1-12-gabc1234, 2026-12-09 04:36:01 -0500)". An
+installed package reports the release it was built from, for example
+"0.97.0-beta.1 (v0.97.0-beta.1, 2026-12-09 04:36:01 -0500)".
+
+The dependencies still have to be installed. See apt-requirements.txt or
+pip-requirements.txt. If AutoKey is already running from an installed copy, quit
+it first, because only one instance runs at a time.

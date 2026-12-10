@@ -84,8 +84,11 @@ Contributing or modifying the source
 
 Pull requests are welcome from anyone who would like to modify or contribute to the source code. Useful tips for working with and testing the code can be found in the `CONTRIBUTORS.rst`_ file. AutoKey also participates in `CodeTriage`_, where members can sign up to receive a periodic email with a link to an open AutoKey issue that needs help.
 
+To run AutoKey from a clone without installing it, use ``PYTHONPATH=lib ./autokey-qt`` (or ``./autokey-gtk``) from the root of the clone. Without ``PYTHONPATH=lib`` the launcher scripts use any copy of AutoKey installed on the system (from a ``.deb`` or pip) instead of your checkout. See the `INSTALL`_ file for how to check which copy is running.
+
 .. _CodeTriage: https://www.codetriage.com/autokey/autokey
 .. _CONTRIBUTORS.rst: https://github.com/autokey/autokey/blob/master/CONTRIBUTORS.rst
+.. _INSTALL: https://github.com/autokey/autokey/blob/develop/INSTALL
 
 Changelog
 =========
