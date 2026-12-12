@@ -1,6 +1,7 @@
 usr/bin/autokey-run
 usr/bin/autokey-shell
 usr/bin/autokey-headless
+usr/lib/python*/*-packages/autokey/__init__.py
 usr/lib/python*/*-packages/autokey/UI_common_functions.py
 usr/lib/python*/*-packages/autokey/abstract_ui.py
 usr/lib/python*/*-packages/autokey/argument_parser.py
