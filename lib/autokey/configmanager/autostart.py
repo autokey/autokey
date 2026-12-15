@@ -18,6 +18,7 @@ This module contains the autostart handling code.
 This setting is not handled in the autokey.json configuration file. Instead, automatically starting autokey at login
 is handled by the presence of a autokey.desktop file in “$XDG_CONFIG_DIR/autostart/”.
 """
+import os
 import typing
 import logging
 from pathlib import Path
@@ -100,7 +101,9 @@ def get_source_desktop_file(desktop_file_name: str) -> Path:
     possible_paths = (
         # Copy from local installation. Also used if the user explicitly customized the launcher .desktop file.
         Path(common.XDG_DATA_HOME) / "applications",
-        # Copy from system-wide installation
+        # Copy from system-wide installation, searching $XDG_DATA_DIRS like other desktop applications do
+        *(Path(data_dir) / "applications" for data_dir in common.XDG_DATA_DIRS.split(os.pathsep) if data_dir),
+        # Fallback in case $XDG_DATA_DIRS does not contain it
         Path("/", "usr", "share", "applications"),
         # Copy from git source tree. This will probably not work when used, because the application won’t be in the PATH
         Path(__file__).parent.parent.parent / "config"

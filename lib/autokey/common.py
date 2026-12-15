@@ -23,6 +23,8 @@ XDG_CONFIG_HOME = os.environ.get('XDG_CONFIG_HOME', os.path.expanduser('~/.confi
 # Runtime dir falls back to cache dir, as a fallback is suggested by the spec
 XDG_CACHE_HOME = os.environ.get('XDG_CACHE_HOME', os.path.expanduser('~/.cache'))
 XDG_DATA_HOME = os.environ.get('XDG_DATA_HOME', os.path.expanduser("~/.local/share"))
+# Colon-separated list of system data directories. The spec default applies if it is unset or empty.
+XDG_DATA_DIRS = os.environ.get('XDG_DATA_DIRS') or "/usr/local/share:/usr/share"
 SESSION_TYPE = os.environ.get("XDG_SESSION_TYPE")
 # Normalized desktop environment name, used to pick the right Wayland
 # per-DTE interface module (see iomediator.py, scripting/__init__.py).
