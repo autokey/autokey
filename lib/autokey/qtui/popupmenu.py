@@ -103,7 +103,24 @@ class PopupMenu(QMenu):
                 self.addSeparator()
     
             self._add_items_to_self(items, on_desktop)
-        
+
+        if on_desktop:
+            self._add_cancel_action()
+
+    def _add_cancel_action(self):
+        if self.actions():
+            self.addSeparator()
+        cancel_action = QAction("Cancel", self)
+        cancel_action.triggered.connect(self.close)
+        self.addAction(cancel_action)
+
+    def keyPressEvent(self, event):
+        if event.key() == Qt.Key_Escape:
+            self.close()
+            event.accept()
+            return
+        super(PopupMenu, self).keyPressEvent(event)
+
     def _add_item(self, description, item):
         action = ItemAction(self, self._getMnemonic(description), item, self.service.item_selected)
         self.addAction(action)
