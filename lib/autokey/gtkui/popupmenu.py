@@ -54,14 +54,27 @@ class PopupMenu(Gtk.Menu):
                                   multiple_folders=True)
             self.__addItemsToSelf(items, onDesktop)
 
+        if onDesktop:
+            self.__addCancelItem()
+
         self.show_all()
+
+    def __addCancelItem(self):
+        if len(self.get_children()) > 0:
+            self.append(Gtk.SeparatorMenuItem())
+        cancelItem = Gtk.MenuItem(label=_("Cancel"))
+        cancelItem.connect("activate", self.__cancel)
+        self.append(cancelItem)
+
+    def __cancel(self, widget):
+        self.popdown()
 
     def create_menu_item(self, folders, service, onDesktop, multiple_folders=False):
         for folder in folders:
             menuItem = Gtk.MenuItem(label=self.__getMnemonic(folder.title, onDesktop))
             if multiple_folders:
                 onDesktop=False
-            menuItem.set_submenu(PopupMenu(service, folder.folders, folder.items, onDesktop))
+            menuItem.set_submenu(PopupMenu(service, folder.folders, folder.items, False))
             menuItem.set_use_underline(True)
             self.append(menuItem)
         if len(folders) > 0:
