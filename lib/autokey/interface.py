@@ -571,6 +571,13 @@ class XInterfaceBase(threading.Thread, AbstractMouseInterface):
             pos = self.rootWindow.query_pointer()
             return (pos.root_x, pos.root_y)
 
+    def any_key_pressed(self):
+        """
+        Return True if any key is currently held down.
+        """
+        with self.xlib_lock:
+            return any(self.localDisplay.query_keymap())
+
     def relative_mouse_location(self, window=None):
         #return relative mouse location within given window
         with self.xlib_lock:

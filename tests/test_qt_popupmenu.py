@@ -99,3 +99,55 @@ def test_non_desktop_menu_has_no_cancel_action(qapp, popupmenu):
     menu = popupmenu.PopupMenu(service, [_folder_with_phrase()], [], False)
 
     assert all(action.text() != "Cancel" for action in menu.actions())
+
+
+def _wait_for(predicate, timeout_ms=1000):
+    waited = 0
+    while not predicate() and waited < timeout_ms:
+        QTest.qWait(10)
+        waited += 10
+
+
+def test_key_release_gate_shows_immediately_without_keys_pressed(qapp, popupmenu):
+    shown = []
+    gate = popupmenu.KeyReleaseGate(
+        lambda: shown.append(True), lambda: False, timeout_ms=600, interval_ms=10)
+    gate.start()
+    assert shown == [True]
+
+
+def test_key_release_gate_waits_for_key_release(qapp, popupmenu):
+    shown = []
+    pressed = [True]
+    gate = popupmenu.KeyReleaseGate(
+        lambda: shown.append(True), lambda: pressed[0], timeout_ms=1000, interval_ms=10)
+
+    gate.start()
+    QTest.qWait(60)
+    assert shown == []
+
+    pressed[0] = False
+    _wait_for(lambda: shown)
+    assert shown == [True]
+
+
+def test_key_release_gate_shows_menu_after_timeout(qapp, popupmenu):
+    shown = []
+    gate = popupmenu.KeyReleaseGate(
+        lambda: shown.append(True), lambda: True, timeout_ms=50, interval_ms=10)
+
+    gate.start()
+    assert shown == []
+    _wait_for(lambda: shown)
+    assert shown == [True]
+
+
+def test_key_release_gate_cancel_does_not_show_menu(qapp, popupmenu):
+    shown = []
+    gate = popupmenu.KeyReleaseGate(
+        lambda: shown.append(True), lambda: True, timeout_ms=30, interval_ms=10)
+
+    gate.start()
+    gate.cancel()
+    QTest.qWait(80)
+    assert shown == []

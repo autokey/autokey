@@ -564,3 +564,24 @@ class TestGetWindowInfoWithNoRealFocus:
         result = iface.get_window_info()
         assert_that(window.get_property.called, is_(True),
                     "a real Window object must still be queried normally")
+
+
+class TestAnyKeyPressed:
+
+    def _interface(self):
+        iface = autokey.interface.XInterfaceBase.__new__(autokey.interface.XInterfaceBase)
+        iface.xlib_lock = threading.Lock()
+        iface.localDisplay = MagicMock()
+        return iface
+
+    def test_reports_a_held_key(self):
+        iface = self._interface()
+        keymap = [0] * 32
+        keymap[40 // 8] = 1 << (40 % 8)
+        iface.localDisplay.query_keymap.return_value = keymap
+        assert_that(iface.any_key_pressed(), is_(True))
+
+    def test_reports_no_held_keys(self):
+        iface = self._interface()
+        iface.localDisplay.query_keymap.return_value = [0] * 32
+        assert_that(iface.any_key_pressed(), is_(False))
