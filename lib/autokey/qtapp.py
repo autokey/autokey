@@ -39,7 +39,7 @@ import autokey.configmanager.configmanager_constants as cm_constants
 
 from autokey.qtui import common as qtui_common
 from autokey.qtui.notifier import Notifier
-from autokey.qtui.popupmenu import PopupMenu
+from autokey.qtui.popupmenu import KeyReleaseGate, PopupMenu
 from autokey.qtui.configwindow import ConfigWindow
 from autokey.qtui.dbus_service import AppService
 from autokey.logger import get_logger
@@ -77,6 +77,7 @@ class Application(AutokeyUIInterface, QApplication, AutokeyApplication, metaclas
 
     def initialise(self):
         self.setWindowIcon(QIcon.fromTheme(common.ICON_FILE, qtui_common.load_icon(qtui_common.AutoKeyIcon.AUTOKEY)))
+        self.__popupGate = None
         self.handler = CallbackEventHandler()
         self.notifier = Notifier(self)
         self.configWindow = ConfigWindow(self)
@@ -179,12 +180,34 @@ class Application(AutokeyUIInterface, QApplication, AutokeyApplication, metaclas
         self.exec_in_main(self.__createMenu, folders, items, onDesktop, title)
 
     def hide_menu(self):
-        self.exec_in_main(self.menu.hide)
+        self.exec_in_main(self.__hideMenu)
+
+    def __hideMenu(self):
+        if self.__popupGate is not None:
+            self.__popupGate.cancel()
+        self.menu.hide()
 
     def __createMenu(self, folders, items, onDesktop, title):
         self.menu = PopupMenu(self.service, folders, items, onDesktop, title)
+        if self.__popupGate is not None:
+            self.__popupGate.cancel()
+        self.__popupGate = KeyReleaseGate(self.__showMenu, self.__anyKeyPressed)
+        self.__popupGate.start()
+
+    def __showMenu(self):
         self.menu.popup(QCursor.pos())
         self.menu.setFocus()
+
+    def __anyKeyPressed(self):
+        interface = self.service.mediator.interface
+        any_key_pressed = getattr(interface, "any_key_pressed", None)
+        if any_key_pressed is None:
+            return False
+        try:
+            return any_key_pressed()
+        except Exception:
+            logger.exception("Could not query the keyboard state; showing the popup menu now")
+            return False
 
     def exec_in_main(self, callback, *args):
         self.handler.postEventWithCallback(callback, *args)

@@ -16,7 +16,7 @@
 
 from typing import List, Union
 
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import QElapsedTimer, QObject, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QIcon
 from PyQt5.QtWidgets import QMenu, QAction, QWidget
 
@@ -33,6 +33,42 @@ import autokey.service
 logger = __import__("autokey.logger").logger.get_logger(__name__)
 FolderList = List[autokey.model.folder.Folder]
 Item = Union[autokey.model.script.Script, autokey.model.phrase.Phrase]
+
+
+class KeyReleaseGate(QObject):
+    """
+    Runs a callback once no key is held down, or after a timeout.
+
+    A Qt popup menu opened while the hotkey that triggered it is still held
+    does not get keyboard focus, so Escape and the arrow keys do nothing.
+    Poll the keyboard state until the keys are released instead of sleeping
+    for a fixed delay, and show the menu anyway after timeout_ms.
+    """
+
+    def __init__(self, callback, any_key_pressed, timeout_ms=600, interval_ms=20, parent=None):
+        super(KeyReleaseGate, self).__init__(parent)
+        self._callback = callback
+        self._any_key_pressed = any_key_pressed
+        self._timeout_ms = timeout_ms
+        self._clock = QElapsedTimer()
+        self._timer = QTimer(self)
+        self._timer.setInterval(interval_ms)
+        self._timer.timeout.connect(self._check)
+
+    def start(self):
+        self._timer.stop()
+        self._clock.start()
+        self._check()
+
+    def cancel(self):
+        self._timer.stop()
+
+    def _check(self):
+        if not self._any_key_pressed() or self._clock.elapsed() >= self._timeout_ms:
+            self._timer.stop()
+            self._callback()
+        elif not self._timer.isActive():
+            self._timer.start()
 
 
 class PopupMenu(QMenu):
