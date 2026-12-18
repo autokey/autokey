@@ -1,5 +1,7 @@
 # Testing AutoKey on Real Desktops with Virtual Machines
 
+> **Note (2026-12-15):** VirtualBox is no longer maintained and the fleet is moving to KVM/libvirt. `tests/vm_checklist/vmctl.py` supports both. m22, u24, d137, uu26 and k26 are libvirt VMs (session mode, same ssh aliases and forwarded ports as before). The `VBoxManage` commands below apply to VirtualBox VMs, and `virsh -c qemu:///session` equivalents (`start`, `shutdown`, `snapshot-create-as`, `snapshot-revert`, `screenshot`, `send-key`) apply to libvirt ones.
+
 ## Purpose
 
 AutoKey's automated test suite (`pytest`) mocks the display server, the

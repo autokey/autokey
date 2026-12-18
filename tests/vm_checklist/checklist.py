@@ -47,6 +47,8 @@ import time
 from pathlib import Path
 from typing import Callable, Optional
 
+import vmctl
+
 # --------------------------------------------------------------------------
 # VM registry -- see ../../VM_TESTING.md for how to set up matching VMs
 # --------------------------------------------------------------------------
@@ -68,14 +70,19 @@ VMS = {
     # discovery/activation (search/getwindowname/getactivewindow/
     # windowactivate), which all work fine even on Wayland -- only the
     # actual input *injection* needs to switch backend.
-    "m22": {"vbox_name": "m22", "session_proc_pattern": "cinnamon$", "wayland": False},
-    "u24": {"vbox_name": "u24", "session_proc_pattern": "gnome-shell", "wayland": True},
-    "k26": {"vbox_name": "k26", "session_proc_pattern": "plasmashell", "wayland": True},
+    #
+    # "backend" is "virtualbox" (default) or "libvirt" (qemu:///session, see
+    # vmctl.py); "vm_name" is the hypervisor's name for the VM.
+    "m22": {"vm_name": "m22", "backend": "libvirt", "session_proc_pattern": "cinnamon$", "wayland": False},
+    "u24": {"vm_name": "u24", "backend": "libvirt", "session_proc_pattern": "gnome-shell", "wayland": True},
+    "d137": {"vm_name": "d137", "backend": "libvirt", "session_proc_pattern": "xfce4-session", "wayland": False},
+    "uu26": {"vm_name": "uu26", "backend": "libvirt", "session_proc_pattern": "compiz", "wayland": False},
+    "k26": {"vm_name": "k26", "backend": "libvirt", "session_proc_pattern": "plasmashell", "wayland": True},
     # AcreetionOS (Arch-based), XLibre X server (X.Org fork), Cinnamon, X11.
-    # Not a VirtualBox VM -- vbox_name=None disables screenshot() (which
-    # already no-ops cleanly on a falsy vbox_name), and it uses xdotool/XTEST
+    # Not a managed VM -- vm_name=None disables screenshot() (which
+    # already no-ops cleanly on a falsy vm_name), and it uses xdotool/XTEST
     # like m22 since it's a real X11 session, not Wayland.
-    "acreetion": {"vbox_name": None, "session_proc_pattern": "cinnamon-session-binary", "wayland": False},
+    "acreetion": {"vm_name": None, "session_proc_pattern": "cinnamon-session-binary", "wayland": False},
 }
 
 # Linux KEY_* evdev keycodes (see /usr/include/linux/input-event-codes.h),
@@ -189,7 +196,7 @@ class VM:
         if alias not in VMS:
             raise ValueError(f"Unknown VM alias {alias!r}, known: {list(VMS)}")
         self.alias = alias
-        self.vbox_name = VMS[alias]["vbox_name"]
+        self.hv = vmctl.get_vm(VMS[alias].get("backend"), VMS[alias]["vm_name"])
         self.wayland = VMS[alias].get("wayland", False)
         self.env = get_session_env(alias, VMS[alias]["session_proc_pattern"])
         self._env_prefix = env_prefix(self.env)
@@ -260,15 +267,11 @@ class VM:
         return ssh(self.alias, f"{self._env_prefix} {cmd}", timeout=timeout)
 
     def screenshot(self, name: str) -> Optional[str]:
-        if not self.vbox_name:
+        if not self.hv:
             return None
         SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
         path = SCRATCH_DIR / f"{self.alias}_{name}_{int(time.time())}.png"
-        result = subprocess.run(
-            ["VBoxManage", "controlvm", self.vbox_name, "screenshotpng", str(path)],
-            capture_output=True, text=True,
-        )
-        if result.returncode != 0:
+        if not self.hv.screenshot(str(path)):
             return None
         return str(path)
 
@@ -907,10 +910,6 @@ class DpkgInstallResult:
     detail: str
 
 
-def vbox(args: list, timeout: int = 180) -> subprocess.CompletedProcess:
-    return subprocess.run(["VBoxManage", *args], capture_output=True, text=True, timeout=timeout)
-
-
 def wait_for_ssh(alias: str, attempts: int = 30, delay: int = 10) -> None:
     for _ in range(attempts):
         try:
@@ -928,32 +927,28 @@ def wait_for_ssh(alias: str, attempts: int = 30, delay: int = 10) -> None:
     raise RuntimeError(f"{alias} did not come up over SSH after {attempts * delay}s")
 
 
-def revert_to_installed_snapshot(alias: str, vbox_name: str, skip_confirm: bool) -> None:
+def revert_to_installed_snapshot(alias: str, hv: "vmctl.HypervisorVM", skip_confirm: bool) -> None:
     if not skip_confirm:
         answer = input(
-            f"This will revert '{alias}' (VirtualBox VM '{vbox_name}') to its "
+            f"This will revert '{alias}' ({hv.backend} VM '{hv.name}') to its "
             f"{INSTALLED_SNAPSHOT!r} snapshot, discarding whatever is running on "
             f"it now. Continue? [y/N] "
         )
         if answer.strip().lower() != "y":
             raise SystemExit("Aborted.")
-    # A snapshot can't be restored while its VM is running (VBoxManage:
-    # "Cannot delete the current state of the running machine") -- confirmed
-    # live: a VM left running from a prior invocation of this check (e.g. a
-    # retry after a transient failure) made the restore below fail outright.
-    running = vbox(["list", "runningvms"]).stdout
-    if f'"{vbox_name}"' in running:
+    # A snapshot can't be restored while a VirtualBox VM is running ("Cannot
+    # delete the current state of the running machine") -- confirmed live: a
+    # VM left running from a prior invocation made the restore fail outright.
+    # revert_and_start() powers off first, restores, and starts the VM unless
+    # the snapshot already brought it up (libvirt snapshots taken while
+    # running restore to a running VM; offline ones restore to shut off).
+    if hv.is_running():
         print(f"[{alias}] VM is still running, powering off first ...")
-        vbox(["controlvm", vbox_name, "poweroff"])
-        time.sleep(3)
-    print(f"[{alias}] reverting to snapshot {INSTALLED_SNAPSHOT!r} ...")
-    result = vbox(["snapshot", vbox_name, "restore", INSTALLED_SNAPSHOT])
-    if result.returncode != 0:
-        raise RuntimeError(f"snapshot restore failed: {result.stderr}")
-    print(f"[{alias}] starting VM ...")
-    result = vbox(["startvm", vbox_name, "--type", "headless"])
-    if result.returncode != 0:
-        raise RuntimeError(f"startvm failed: {result.stderr}")
+    print(f"[{alias}] reverting to snapshot {INSTALLED_SNAPSHOT!r} and starting ...")
+    try:
+        hv.revert_and_start(INSTALLED_SNAPSHOT)
+    except vmctl.VMError as e:
+        raise RuntimeError(str(e)) from e
     print(f"[{alias}] waiting for SSH ...")
     wait_for_ssh(alias)
     # Settle time for the desktop session to finish autologin/start up, same
@@ -983,12 +978,12 @@ def run_fresh_install_check(
     VM alias for the item 1-10 behavioral checks, which expect their own
     separate "AutoKey runs cleanly" snapshot, not this one.
     """
-    if VMS[alias]["vbox_name"] is None:
-        raise RuntimeError(f"{alias} has no VirtualBox snapshot support (vbox_name=None)")
-    vbox_name = VMS[alias]["vbox_name"]
+    hv = vmctl.get_vm(VMS[alias].get("backend"), VMS[alias]["vm_name"])
+    if hv is None:
+        raise RuntimeError(f"{alias} has no hypervisor snapshot support (vm_name=None)")
 
     results: list[DpkgInstallResult] = []
-    revert_to_installed_snapshot(alias, vbox_name, skip_confirm)
+    revert_to_installed_snapshot(alias, hv, skip_confirm)
 
     def step(phase: str, cmd: str, timeout: int = 600) -> subprocess.CompletedProcess:
         print(f"[{alias}] {phase} ...")

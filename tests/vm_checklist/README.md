@@ -16,8 +16,10 @@ On the host:
 
 - `ssh`/`scp`, with a passwordless SSH alias already configured for the
   VM (see `VM_TESTING.md`).
-- `VBoxManage`, if you want failure screenshots (optional -- the script
-  degrades gracefully without it, e.g. for a non-VirtualBox machine).
+- `VBoxManage` (VirtualBox VMs) or `virsh` (libvirt/KVM VMs), for failure
+  screenshots and `--fresh-install` snapshot reverts (optional -- the script
+  degrades gracefully without them, e.g. for a bare-metal machine). See
+  `vmctl.py` for the backend abstraction.
 
 On the VM:
 
@@ -87,12 +89,16 @@ following `MANUAL_TESTING.rst`.
 Add an entry to the `VMS` dict at the top of `checklist.py`:
 
 ```python
-"myvm": {"vbox_name": "myvm", "session_proc_pattern": "gnome-shell", "wayland": True},
+"myvm": {"vm_name": "myvm", "backend": "libvirt", "session_proc_pattern": "gnome-shell", "wayland": True},
 ```
 
-- `vbox_name`: the VirtualBox VM name, for `VBoxManage screenshotpng` on
-  failure. Set to `None` for a non-VirtualBox machine (screenshots are
-  then skipped).
+- `vm_name`: the hypervisor's name for the VM, used for failure
+  screenshots and snapshot reverts. Set to `None` for a machine that is
+  not managed by either hypervisor (screenshots and `--fresh-install`
+  are then unavailable).
+- `backend`: `"virtualbox"` (the default if omitted) or `"libvirt"`.
+  libvirt VMs are driven in session mode (`qemu:///session`) with
+  `virsh`; the `installed` snapshot is a libvirt snapshot of that name.
 - `session_proc_pattern`: a process name pattern (`pgrep -f`) matching a
   real desktop-session process, used to read `DISPLAY`/`XAUTHORITY`/
   `DBUS_SESSION_BUS_ADDRESS`/`XDG_RUNTIME_DIR` from its environment --
