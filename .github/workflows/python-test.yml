@@ -152,7 +152,7 @@ jobs:
           sudo apt-get install -y $(cat apt-requirements.txt)
           sudo apt-get install -y weston xwayland
           python -m pip install --upgrade pip
-          pip install dbus-python gobject pygobject PyQt5 qscintilla
+          pip install dbus-python gobject pygobject 'PyQt5!=5.15.12' qscintilla
 
       - name: Build gnome-shell extension zip
         run: make -C autokey-gnome-extension
