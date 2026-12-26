@@ -3,7 +3,7 @@ pydbus
 pyinotify
 python-xlib
 PyGObject
-PyQt5
+PyQt5!=5.15.12
 QScintilla
 pyhamcrest
 python-magic
