@@ -293,7 +293,7 @@ setup(
     ],
     extras_require={
             "QT": [
-                "PyQt5",
+                "PyQt5!=5.15.12",
                 "QScintilla"
                 ],
             "GTK": [
