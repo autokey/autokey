@@ -213,7 +213,9 @@ class Extension {
             if (win.meta_window.maximized_horizontally || win.meta_window.maximized_vertically)
                 win.meta_window.unmaximize(3);
 
-            win.meta_window.move_xCoordresize_frame(1, win.get_x(), win.get_y(), width, height);
+            // Keep the frame where it is; win.get_x() includes the client's shadow
+            let frame = win.meta_window.get_frame_rect();
+            win.meta_window.move_resize_frame(1, frame.x, frame.y, width, height);
         } else {
             throw new Error('Not found');
         }
