@@ -75,6 +75,9 @@ class Application(AutokeyApplication, AutokeyUIInterface):
             sys.exit(1)
 
     def initialise(self):
+        #  Report why the service failed, rather than crashing later on the parts of it that are missing
+        if self.serviceError:
+            raise self.serviceError
 
         self.notifier = get_notifier(self)
         self.configWindow = None

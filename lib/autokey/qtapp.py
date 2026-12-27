@@ -76,6 +76,10 @@ class Application(AutokeyUIInterface, QApplication, AutokeyApplication, metaclas
             sys.exit(self.exec_())
 
     def initialise(self):
+        #  Report why the service failed, rather than crashing later on the parts of it that are missing
+        if self.serviceError:
+            raise self.serviceError
+
         self.setWindowIcon(QIcon.fromTheme(common.ICON_FILE, qtui_common.load_icon(qtui_common.AutoKeyIcon.AUTOKEY)))
         self.__popupGate = None
         self.handler = CallbackEventHandler()

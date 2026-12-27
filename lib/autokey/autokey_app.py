@@ -61,6 +61,9 @@ class AutokeyApplication:
     #  monitor is started in __init__() and can report changes before the front end has created its window.
     configWindow = None
 
+    #  Why the service failed to start, or None. The graphical front ends can't work without the service.
+    serviceError = None
+
     def __init__(self, argv: list=sys.argv, UI=None):
         super().__init__() # Forward any arguments
         # self.handler = CallbackEventHandler()
@@ -180,6 +183,7 @@ class AutokeyApplication:
         except Exception as e:
             logger.exception("Error starting interface: " + str(e))
             self.serviceDisabled = True
+            self.serviceError = e
 
     def __try_start_monitor(self):
         try:
