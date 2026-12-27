@@ -1,6 +1,6 @@
 %{?python_enable_dependency_generator}
 Name:		autokey
-Version:	0.97.0~beta.1
+Version:	0.97.0~beta.2
 Release:	1%{?dist}
 Summary:	Desktop automation utility
 
@@ -196,6 +196,9 @@ install -m 644 -D --target-dir=%{buildroot}%{_datadir}/autokey/gnome-shell-exten
 %{_mandir}/man1/autokey-qt.1*
 
 %changelog
+* Sat Dec 26 2026 Chris Lee <github@chrislee.dhs.org> - 0.97.0~beta.2-1
+- Update to 0.97.0~beta.2
+
 * Tue Dec 08 2026 Chris Lee <github@chrislee.dhs.org> - 0.97.0~beta.1-1
 - Update to 0.97.0~beta.1
 
