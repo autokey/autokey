@@ -71,8 +71,16 @@ def waylandChecks():
     if _is_gnome():
         ext_id = 'autokey-gnome-extension@autokey'
         try:
-            proc = subprocess.run(f'gnome-extensions info {ext_id}', shell=True, capture_output=True, check=True)
-            if 'Enabled: Yes' in proc.stdout.decode('utf-8'):
+            #  Untranslated output, so that it can be matched below
+            proc = subprocess.run(f'gnome-extensions info {ext_id}', shell=True, capture_output=True, check=True,
+                                  env={**os.environ, 'LC_ALL': 'C.UTF-8', 'LANGUAGE': 'C'})
+            info = proc.stdout.decode('utf-8')
+            #  GNOME Shell does not load such an extension, even though it can be enabled
+            if 'OUT OF DATE' in info:
+                logger.critical('waylandChecks() found that the AutoKey Gnome Shell extension is out of date, displaying popup')
+                __show_popup('AutoKey System Configuration Needed', _outdated_extension_message())
+                return False
+            if 'Enabled: Yes' in info:
                 logger.debug('waylandChecks() found the AutoKey Gnome Shell extension')
             else:
                 logger.debug('waylandChecks() found the AutoKey Gnome Shell extension but it is disabled.  Attempting to enable it.')
@@ -146,6 +154,13 @@ def _setup_message(user, group, group_missing, uinput_blocked, extension_missing
         paragraphs.append('The sudo commands need administrator rights.  If you do not have them, or someone else manages this computer, see the help page before changing anything.')
     paragraphs.append(f'Help: {WAYLAND_HELP_URL}')
     return '<br /><br />'.join(paragraphs)
+
+def _outdated_extension_message():
+    return '<br /><br />'.join([
+        'The AutoKey GNOME Shell extension does not support this version of GNOME Shell, so GNOME has not loaded it.',
+        'If you have just installed or updated AutoKey, log out, log back in and start AutoKey again. Otherwise check for a newer version of AutoKey.',
+        f'Help: {WAYLAND_HELP_URL}',
+    ])
 
 def __show_unsupported_desktop_popup():
         dte = os.environ.get('XDG_SESSION_DESKTOP') or os.environ.get('DESKTOP_SESSION') or 'unknown'

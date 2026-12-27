@@ -145,3 +145,26 @@ def test_udev_rule_is_found_in_a_source_tree():
 
     assert rule is not None
     assert 'KERNEL=="uinput"' in rule.read_text()
+
+
+def test_wayland_checks_reports_outdated_extension(monkeypatch):
+    messages = []
+    commands = []
+
+    def run_gnome_extensions(command, **kwargs):
+        commands.append(command)
+        return types.SimpleNamespace(stdout=b"  Enabled: No\n  State: OUT OF DATE\n")
+
+    monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
+    monkeypatch.setenv("XDG_SESSION_DESKTOP", "gnome")
+    monkeypatch.setattr(wayland_checks.subprocess, "run", run_gnome_extensions)
+    monkeypatch.setattr(
+        wayland_checks,
+        "__show_popup",
+        lambda title, message: messages.append((title, message)),
+    )
+
+    assert wayland_checks.waylandChecks() is False
+    assert "does not support this version of GNOME Shell" in messages[0][1]
+    # Enabling an out of date extension would not load it
+    assert not any("enable" in command for command in commands)
