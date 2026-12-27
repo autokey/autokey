@@ -2,6 +2,62 @@
 Changelog
 =========
 
+Version 0.97.0-beta.2
+============================
+
+Wayland support
+----------------
+- GNOME 50, as in Ubuntu 26.04, is now supported by the GNOME Shell extension. Before,
+  the Shell did not load it and AutoKey failed at startup with
+  ``'Service' object has no attribute 'phraseRunner'``. (`#1380`_)
+- AutoKey now says so when the installed GNOME Shell extension does not support the
+  running GNOME version, instead of accepting an extension that is never loaded.
+  (`#1384`_)
+- Fix resizing a window through the GNOME Shell extension, which always failed.
+  (`#1382`_)
+
+Startup and logging
+---------------------
+- When the service fails to start, the GTK and Qt front ends now show the original
+  error and exit, instead of carrying on and crashing later. (`#1383`_)
+- Autostart now finds AutoKey's ``.desktop`` file in any ``$XDG_DATA_DIRS`` directory,
+  as needed on GNU Guix and NixOS. Fixes
+  `#609 <https://github.com/autokey/autokey/issues/609>`__. (`#1374`_)
+
+GTK and Qt front-ends
+------------------------
+- Add a Cancel entry to the desktop popup menus. Fixes
+  `#1205 <https://github.com/autokey/autokey/issues/1205>`__. (`#1375`_)
+- The Qt popup menu now waits for the hotkey to be released before appearing, so that
+  it gets keyboard focus. Fixes
+  `#1377 <https://github.com/autokey/autokey/issues/1377>`__. (`#1378`_)
+
+Packaging and installation
+-----------------------------
+- The ``.deb`` packages now include ``autokey/__init__.py``. (`#1373`_)
+- Exclude PyQt5 5.15.12, which segfaults. (`#1381`_)
+
+Documentation and testing
+-----------------------------
+- Document how to run AutoKey from a checkout with ``PYTHONPATH=lib``. (`#1369`_)
+- Remove an always-skipped version test and a CI step that uploaded nothing, and let
+  the VM checklist harness use libvirt as well as VirtualBox. (`#1372`_, `#1376`_,
+  `#1379`_)
+
+.. _`#1369`: https://github.com/autokey/autokey/pull/1369
+.. _`#1372`: https://github.com/autokey/autokey/pull/1372
+.. _`#1373`: https://github.com/autokey/autokey/pull/1373
+.. _`#1374`: https://github.com/autokey/autokey/pull/1374
+.. _`#1375`: https://github.com/autokey/autokey/pull/1375
+.. _`#1376`: https://github.com/autokey/autokey/pull/1376
+.. _`#1378`: https://github.com/autokey/autokey/pull/1378
+.. _`#1379`: https://github.com/autokey/autokey/pull/1379
+.. _`#1380`: https://github.com/autokey/autokey/pull/1380
+.. _`#1381`: https://github.com/autokey/autokey/pull/1381
+.. _`#1382`: https://github.com/autokey/autokey/pull/1382
+.. _`#1383`: https://github.com/autokey/autokey/pull/1383
+.. _`#1384`: https://github.com/autokey/autokey/pull/1384
+
 Version 0.97.0-beta.1
 ============================
 
