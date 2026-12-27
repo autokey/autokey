@@ -109,6 +109,30 @@ export default class Extension {
         return win;
     }
 
+    // Mutter 49 removed get_maximized() and the flags argument of
+    // maximize()/unmaximize(); the presence of the former tells the APIs apart.
+    // 3 is Meta.MaximizeFlags.BOTH.
+    _maximize(win) {
+        if (win.get_maximized)
+            win.maximize(3);
+        else
+            win.maximize();
+    }
+
+    _unmaximize(win) {
+        if (win.get_maximized)
+            win.unmaximize(3);
+        else
+            win.unmaximize();
+    }
+
+    _get_maximized(win) {
+        if (win.get_maximized)
+            return win.get_maximized();
+        // Same bit values as Meta.MaximizeFlags
+        return (win.maximized_horizontally ? 1 : 0) | (win.maximized_vertically ? 2 : 0);
+    }
+
     List() {
         let win = global.get_window_actors();
 
@@ -158,11 +182,13 @@ export default class Extension {
                 resizeable: w.meta_window.allows_resize(),
                 canclose: w.meta_window.can_close(),
                 canmaximize: w.meta_window.can_maximize(),
-                maximized: w.meta_window.get_maximized(),
+                maximized: this._get_maximized(w.meta_window),
                 canminimize: w.meta_window.can_minimize(),
-                canshade: w.meta_window.can_shade(),
+                // Window shading was removed from Mutter
+                canshade: w.meta_window.can_shade ? w.meta_window.can_shade() : false,
                 display: w.meta_window.get_display(),
-                frame_bounds: w.meta_window.get_frame_bounds(),
+                // get_frame_bounds() is missing from newer Mutter
+                frame_bounds: w.meta_window.get_frame_bounds ? w.meta_window.get_frame_bounds() : null,
                 frame_type: w.meta_window.get_frame_type(),
                 window_type: w.meta_window.get_window_type(),
                 layer: w.meta_window.get_layer(),
@@ -198,7 +224,7 @@ export default class Extension {
 
         if (win) {
             if (win.meta_window.maximized_horizontally || win.meta_window.maximized_vertically)
-                win.meta_window.unmaximize(3);
+                this._unmaximize(win.meta_window);
 
 
             win.meta_window.move_resize_frame(1, x, y, width, height);
@@ -211,7 +237,7 @@ export default class Extension {
         let win = this._get_window_by_wid(winid);
         if (win) {
             if (win.meta_window.maximized_horizontally || win.meta_window.maximized_vertically)
-                win.meta_window.unmaximize(3);
+                this._unmaximize(win.meta_window);
 
             win.meta_window.move_xCoordresize_frame(1, win.get_x(), win.get_y(), width, height);
         } else {
@@ -223,7 +249,7 @@ export default class Extension {
         let win = this._get_window_by_wid(winid);
         if (win) {
             if (win.meta_window.maximized_horizontally || win.meta_window.maximized_vertically)
-                win.meta_window.unmaximize(3);
+                this._unmaximize(win.meta_window);
 
             win.meta_window.move_frame(1, x, y);
         } else {
@@ -234,7 +260,7 @@ export default class Extension {
     Maximize(winid) {
         let win = this._get_window_by_wid(winid).meta_window;
         if (win)
-            win.maximize(3);
+            this._maximize(win);
         else
             throw new Error('Not found');
     }
@@ -250,7 +276,7 @@ export default class Extension {
     Unmaximize(winid) {
         let win = this._get_window_by_wid(winid).meta_window;
         if (win)
-            win.unmaximize(3);
+            this._unmaximize(win);
         else
             throw new Error('Not found');
     }
