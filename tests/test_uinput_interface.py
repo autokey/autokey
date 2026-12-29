@@ -836,3 +836,86 @@ def test_uinput_capabilities_fallback_reports_missing_axes():
     interface = _interface_with_capabilities(capabilities)
     assert not interface.supports_abs()
     assert not interface.supports_rel()
+
+
+# ---------------------------------------------------------------------------
+# A missing keyboard or mouse must not stop AutoKey (#1387).
+# ---------------------------------------------------------------------------
+
+def _named_device(name, fd, capabilities):
+    device = _fake_device(capabilities)
+    device.name = name
+    device.path = "/dev/input/event{}".format(fd)
+    device.fd = fd
+    return device
+
+
+def _make_grabbing_interface(devices):
+    interface = _make_hotplug_interface()
+    interface.get_devices = MagicMock(return_value=devices)
+    interface.grab_device = lambda found, name: next(d for d in found if d.name == name)
+    interface._UInputInterface__grab_keyboard_when_idle = MagicMock()
+    return interface
+
+
+def test_keyboard_without_a_mouse_is_accepted_with_a_warning(caplog):
+    # A trackball that declares a full set of keys is taken as a keyboard, leaving no mouse.
+    trackball = _named_device("Logitech MX Ergo", 6, {
+        e.EV_KEY: [e.BTN_LEFT] + _letter_keycodes(26), e.EV_REL: [e.REL_X, e.REL_Y]})
+    interface = _make_grabbing_interface([trackball])
+
+    interface.grab_multiple_devices()
+
+    assert interface.devices == {6: trackball}
+    assert "No mouse recognised" in caplog.text
+    assert "Logitech MX Ergo" in caplog.text
+    interface.app.show_error_dialog.assert_not_called()
+
+
+def test_no_input_devices_is_accepted_with_a_warning(caplog):
+    interface = _make_grabbing_interface([])
+
+    interface.grab_multiple_devices()
+
+    assert interface.devices == {}
+    assert "No keyboard or mouse recognised" in caplog.text
+    interface.app.show_error_dialog.assert_not_called()
+
+
+def test_removing_the_last_device_keeps_autokey_running(monkeypatch):
+    interface = _make_hotplug_interface()
+    keyboard = _named_device("Keyboard", 5, {})
+    keyboard.path = "/nonexistent/input/event5"
+    interface.keyboards = [keyboard]
+    interface.devices = {5: keyboard}
+    interface.device_paths = [keyboard.path]
+    interface._keys_down = {}
+    new_ui = _FakeUI()
+    monkeypatch.setattr(uinput_interface.select, "select", lambda *args: ([5], [], []))
+    monkeypatch.setattr(uinput_interface, "_merge_uinput_capabilities", lambda paths, name: new_ui)
+
+    interface._UInputInterface__flush_events()
+
+    assert not interface.shutdown
+    assert interface.devices == {}
+    assert interface.keyboards == []
+    assert interface.device_paths == []
+    assert interface.ui is new_ui
+    interface.app.show_error_dialog.assert_not_called()
+
+
+def test_pointer_motion_is_passed_through_while_sending():
+    interface = _make_hotplug_interface()
+    interface.sending = True
+    interface._send_lock = threading.Lock()
+    interface._keys_passed_through = set()
+    interface._releases_during_send = []
+
+    for event_type, code, value in (
+            (e.EV_REL, e.REL_X, 4),
+            (e.EV_KEY, e.KEY_A, 1),
+            (e.EV_SYN, e.SYN_REPORT, 0),
+    ):
+        interface._UInputInterface__forward_physical_event(MagicMock(type=event_type, code=code, value=value))
+
+    assert interface.ui.written == [(e.EV_REL, e.REL_X, 4), (e.EV_SYN, e.SYN_REPORT, 0)]
