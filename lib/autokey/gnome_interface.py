@@ -68,6 +68,20 @@ class GnomeExtensionWindowInterface(DBusInterface, AbstractWindowInterface):
     def activate_window(self, window_id):
         self._dbus_activate_window(window_id)
 
+    def move_resize_window(self, window_id, x, y, width, height):
+        self._dbus_move_resize_window(window_id, x, y, width, height)
+
+    def move_to_workspace(self, window_id, workspace_number):
+        self._dbus_move_to_workspace(window_id, workspace_number)
+
+    def get_active_desktop_index(self):
+        """
+        Returns the index of the current workspace, or None if it cannot be told from the window list
+        """
+        for window in self._dbus_window_list():
+            return window.get('current_workspace')
+        return None
+
     def _active_window(self):
         #TODO probably can be done more efficiently with an additional dbus method in the gnome extension
         window_list = self._dbus_window_list()
@@ -125,6 +139,20 @@ class GnomeExtensionWindowInterface(DBusInterface, AbstractWindowInterface):
         except dbus.exceptions.DBusException as e:  
             self.__init__()
             self.dbus_interface.Activate(window_id)
+
+    def _dbus_move_resize_window(self, window_id, x, y, width, height):
+        try:
+            self.dbus_interface.MoveResize(window_id, x, y, width, height)
+        except dbus.exceptions.DBusException as e:
+            self.__init__()
+            self.dbus_interface.MoveResize(window_id, x, y, width, height)
+
+    def _dbus_move_to_workspace(self, window_id, workspace_number):
+        try:
+            self.dbus_interface.MoveToWorkspace(window_id, workspace_number)
+        except dbus.exceptions.DBusException as e:
+            self.__init__()
+            self.dbus_interface.MoveToWorkspace(window_id, workspace_number)
 
     def _dbus_move_window(self, window_id, x, y):
         try:

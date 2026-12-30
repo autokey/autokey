@@ -58,7 +58,7 @@ class Window(AbstractWindow):
         start = time.time()
         while time.time() - start <= timeOut:
             for item in self.mediator.windowInterface.get_window_list():
-                if item['focus'] and re.search(rf'{title}', item['wm_title'], re.IGNORECASE):
+                if item['focus'] and re.search(rf'{title}', item['wm_title'] or '', re.IGNORECASE):
                     return True
             time.sleep(0.3)
         return False
@@ -79,7 +79,7 @@ class Window(AbstractWindow):
         start = time.time()
         while time.time() - start <= timeOut:
             for item in self.mediator.windowInterface.get_window_list():
-                if (by_hex and by_hex == item['id']) or re.search(rf'{title}', item['wm_title'], re.IGNORECASE):
+                if (by_hex and by_hex == item['id']) or re.search(rf'{title}', item['wm_title'] or '', re.IGNORECASE):
                     return True
             time.sleep(0.3)
         return False
@@ -100,12 +100,20 @@ class Window(AbstractWindow):
         target_window = self.__get_target_window(title, matchClass, by_hex)
         if target_window:
             if switchDesktop:
-                self.mediator.windowInterface.switch_workspace(target_window['workspace'])
+                self._go_to_desktop_of(target_window)
             else:
-                wksid = self.mediator.windowInterface.get_active_desktop_index()
-                self.mediator.windowInterface.move_to_workspace(target_window['id'], wksid)
+                self._bring_to_current_desktop(target_window)
             self.mediator.windowInterface.activate_window(target_window['id'])
         return
+
+    def _go_to_desktop_of(self, window):
+        """Switch to the desktop the window is on, ahead of activating it."""
+        self.mediator.windowInterface.switch_workspace(window['workspace'])
+
+    def _bring_to_current_desktop(self, window):
+        """Move the window to the current desktop, ahead of activating it."""
+        wksid = self.mediator.windowInterface.get_active_desktop_index()
+        self.mediator.windowInterface.move_to_workspace(window['id'], wksid)
 
     def close(self, title, matchClass=False, by_hex=False):
         """
@@ -154,7 +162,7 @@ class Window(AbstractWindow):
 
     def move_to_desktop(self, title, deskNum, matchClass=False, by_hex=False):
         """
-        Move window to specified desktop (KDE virtual desktop)
+        Move window to specified desktop (virtual desktop or workspace)
 
         Usage: C{window.move_to_desktop(title, desknum, matchClass=False, by_hex=False)}
 
@@ -333,7 +341,7 @@ class Window(AbstractWindow):
         try:
             (screen_width, screen_height) = self.mediator.windowInterface.get_screen_size()
         except Exception:
-            logger.exception('KDE KWin never responded with the screen size.')
+            logger.exception('Unable to get the screen size.')
             return
         target_window = self.__get_target_window(title, matchClass, by_hex)
         if target_window:
@@ -435,10 +443,10 @@ class Window(AbstractWindow):
                     return win
             else:
                 if matchClass:
-                    if re.search(rf'{title}', win['wm_class'], re.IGNORECASE):
+                    if re.search(rf'{title}', win['wm_class'] or '', re.IGNORECASE):
                         return win
                 else:
                     if title == ':ACTIVE:' and win['focus']:
                         return win
-                    elif re.search(rf'{title}', win['wm_title'], re.IGNORECASE):
+                    elif re.search(rf'{title}', win['wm_title'] or '', re.IGNORECASE):
                         return win
