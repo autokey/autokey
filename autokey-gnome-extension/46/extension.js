@@ -20,6 +20,7 @@
 
 import Gio from 'gi://Gio';
 import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const MR_DBUS_IFACE = `
 <node>
@@ -150,12 +151,13 @@ export default class Extension {
                 id: w.meta_window.get_id(),
                 frame_type: w.meta_window.get_frame_type(),
                 window_type: w.meta_window.get_window_type(),
-                width: w.get_width(),
-                height: w.get_height(),
-                x: w.get_x(),
-                y: w.get_y(),
+                width: w.meta_window.get_frame_rect().width,
+                height: w.meta_window.get_frame_rect().height,
+                x: w.meta_window.get_frame_rect().x,
+                y: w.meta_window.get_frame_rect().y,
                 focus: w.meta_window.has_focus(),
                 in_current_workspace: w.meta_window.located_on_workspace(workspaceManager.get_active_workspace()),
+                current_workspace: workspaceManager.get_active_workspace_index(),
             });
         });
         return JSON.stringify(winJsonArr);
@@ -172,10 +174,10 @@ export default class Extension {
                 wm_class_instance: w.meta_window.get_wm_class_instance(),
                 pid: w.meta_window.get_pid(),
                 id: w.meta_window.get_id(),
-                width: w.get_width(),
-                height: w.get_height(),
-                x: w.get_x(),
-                y: w.get_y(),
+                width: w.meta_window.get_frame_rect().width,
+                height: w.meta_window.get_frame_rect().height,
+                x: w.meta_window.get_frame_rect().x,
+                y: w.meta_window.get_frame_rect().y,
                 focus: w.meta_window.has_focus(),
                 in_current_workspace: w.meta_window.located_on_workspace(workspaceManager.get_active_workspace()),
                 moveable: w.meta_window.allows_move(),
@@ -294,7 +296,8 @@ export default class Extension {
     Activate(winid) {
         let win = this._get_window_by_wid(winid).meta_window;
         if (win)
-            win.activate(0);
+            // Unlike win.activate(), this also switches to the window's workspace
+            Main.activateWindow(win);
         else
             throw new Error('Not found');
     }
