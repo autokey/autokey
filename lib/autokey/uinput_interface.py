@@ -491,23 +491,15 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
                 except Exception as error:
                     logger.error(f"Could not grab mouse device \"{dev.name}\" from configuration settings: {error}")
 
-        dev_list = "\n(AutoKey could not get the list of devices.  Please press \"Esc\", log off and back on, and try running AutoKey again."
-        if len(self.keyboards) == 0:
-            logger.error(f"Unable to find a keyboard to connect to")
-            dev_list = ''
-            if len(devices) > 0:
-                for dev in devices:
-                    dev_list = dev_list + '\n' + dev.name
-            self.app.show_error_dialog_with_link(f"Unable to connect a keyboard device", f"AutoKey is unable to recognize your keyboard device.  Please update the \"keyboard\" and \"mouse\" lists in the AutoKey configuration file {cm_constants.CONFIG_FILE} with the name(s) of your keyboard and mouse device(s) from this list:\n{dev_list}\n\nClick the \"Open\" button below to edit the configuration file now or simply press \"Esc\" to close this message.", link_data=cm_constants.CONFIG_FILE)
-            exit(1)
-        if len(self.mice) == 0:
-            logger.error(f"Unable to find a mouse to connect to")
-            dev_list = ''
-            if len(devices) > 0:
-                for dev in devices:
-                    dev_list = dev_list + '\n' + dev.name
-            self.app.show_error_dialog_with_link(f"Unable to connect a mouse device", f"AutoKey unable to recognize your mouse device.  Please update the \"keyboard\" and \"mouse\" lists in the AutoKey configuration file {cm_constants.CONFIG_FILE} with the name(s) of your keyboard and mouse device(s) from this list:\n{dev_list}\n\nClick the \"Open\" button below to edit the configuration file now or simply press \"Esc\" to close this message.", link_data=cm_constants.CONFIG_FILE)
-            exit(1)
+        #  A missing keyboard or mouse is not fatal: one device can serve as both, a system can have
+        #  neither, and one plugged in later is picked up by __watch_for_new_devices() (#1387).
+        missing = [kind for kind, found in (("keyboard", self.keyboards), ("mouse", self.mice)) if not found]
+        if missing:
+            logger.warning(
+                "No {} recognised. If one is connected, add its name to the \"keyboard\" or \"mouse\" list in {}. "
+                "Devices found: {}".format(
+                    " or ".join(missing), cm_constants.CONFIG_FILE,
+                    ", ".join('"{}"'.format(dev.name) for dev in devices) or "none"))
 
         self.devices = self.keyboards + self.mice
         self.devices = {dev.fd: dev for dev in self.devices}
@@ -1072,6 +1064,9 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
         """
         Re-inject a grabbed keyboard event, unless a script is currently sending its own keys.
 
+        Pointer motion from a grabbed device that is also a mouse is passed through even while sending,
+        as it cannot garble the script's output and the pointer would otherwise freeze.
+
         Presses (and everything else) are dropped while sending, so they cannot land in the middle of
         the script's output. Releases are not: the compositor only ever sees this uinput device, and the
         press of a key the user is holding was already forwarded before sending began. Dropping its
@@ -1080,8 +1075,9 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
         written by ungrab_keyboard() once the script's own output is finished, so they cannot cut a
         modifier the script itself is holding short either.
         """
+        is_motion = event.type == e.EV_REL or (event.type == e.EV_SYN and event.code == e.SYN_REPORT)
         with self._send_lock:
-            if self.sending:
+            if self.sending and not is_motion:
                 if event.type == e.EV_KEY and event.value == 0 and event.code in self._keys_passed_through:
                     self._keys_passed_through.discard(event.code)
                     self._releases_during_send.append(event.code)
@@ -1170,10 +1166,7 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
                 self._keys_down.pop(fd, None)
 
                 if len(self.devices) == 0:
-                    logger.error("The last keyboard/mouse input device has been removed from the system")
-                    self.app.show_error_dialog(f"Last keyboard/mouse removed", details="The last keyboard/mouse has been removed from the system.  There's no reason for AutoKey to keep running.\"")
-                    self.shutdown = True
-                    return
+                    logger.warning("The last keyboard/mouse input device has been removed from the system")
 
                 keyboards_list = []
                 for keyboard in self.keyboards:

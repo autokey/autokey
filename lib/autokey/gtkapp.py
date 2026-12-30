@@ -23,7 +23,6 @@ import sys
 import os.path
 import time
 import threading
-import subprocess
 
 import gettext
 
@@ -196,34 +195,6 @@ class Application(AutokeyApplication, AutokeyUIInterface):
         dlg.run()
         dlg.destroy()
         Gdk.threads_leave()
-
-    def show_error_dialog_with_link(self, message, details=None, link_data=None, dialog_type=Gtk.MessageType.ERROR):
-        Gdk.threads_enter()
-        # logger.debug("Displaying )
-        label = Gtk.Label()
-        label.set_markup(f'<span foreground="white">{link_data}</span>')
-        # label.set_tooltip_text("Click to open file")
-        # label.set_cursor(Gdk.Cursor.new(Gdk.CursorType.HAND1))
-        # label.connect("activate-link", open_file_link, link_data)
-        
-        dialog = Gtk.MessageDialog(type=dialog_type, buttons=Gtk.ButtonsType.NONE, message_format=message)
-        if details is not None:
-            dialog.format_secondary_text(details)
-        open_button = dialog.add_button("Open", Gtk.ResponseType.YES)
-
-        dialog.get_message_area().add(label)
-
-        dialog.show_all()
-
-        response = dialog.run()
-
-        if response == Gtk.ResponseType.YES:
-            logger.info(f"Attempting to open {link_data}")
-            subprocess.Popen(['xdg-open', link_data])
-
-        dialog.destroy()
-        Gdk.threads_leave()
-
 
     def show_script_error(self, parent):
         """
