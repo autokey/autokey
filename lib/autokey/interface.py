@@ -52,6 +52,7 @@ from Xlib.error import ConnectionClosedError
 
 
 from . import common
+from autokey import x11_key_state
 from autokey.model.button import Button
 
 if common.USED_UI_TYPE == "GTK":
@@ -332,6 +333,8 @@ class XInterfaceBase(threading.Thread, AbstractMouseInterface):
 
         self.__ignoreRemap = False
         self.__lastKeyboardMapping = None
+        #  Modifiers pressed again by restore_modifiers() and not yet let go by the user.
+        self.__restored_keycodes = set()
 
         self.eventThread.start()
         self.listenerThread.start()
@@ -381,6 +384,53 @@ class XInterfaceBase(threading.Thread, AbstractMouseInterface):
         self.__sendKeyReleaseEvent(self.__lookupKeyCode(keyName), 0)
 
     @queue_method(queue)
+    def restore_modifiers(self, modifiers):
+        """
+        Press again those of the released modifiers that the user is still holding,
+        so that the hotkey can be used again without letting go (#1252). A modifier
+        that has been let go must stay up, or it would stick (#1226).
+        """
+        restored = []
+        for modifier in modifiers:
+            keycode = self.__lookupKeyCode(modifier)
+            if not x11_key_state.is_physically_held(self.localDisplay, keycode):
+                continue
+            logger.debug("Restoring held modifier %s", modifier)
+            xtest.fake_input(self.rootWindow, X.KeyPress, keycode)
+            self.localDisplay.sync()
+            self.__restored_keycodes.add(keycode)
+            #  The user may have let go between the query and the press.
+            self.__release_if_let_go(keycode)
+            if keycode in self.__restored_keycodes:
+                restored.append(modifier)
+        if MENU_MODIFIERS.intersection(restored):
+            self.__tap_control()
+
+    def __tap_control(self):
+        """
+        Stops the restored key counting as pressed on its own when the user lets
+        go, which would open the desktop menu or an application's menu bar.
+        """
+        controls = [self.__lookupKeyCode(key) for key in (Key.LEFTCONTROL, Key.RIGHTCONTROL)]
+        if any(x11_key_state.is_physically_held(self.localDisplay, keycode) for keycode in controls):
+            #  Releasing Control here would let go of the user's own.
+            return
+        xtest.fake_input(self.rootWindow, X.KeyPress, controls[0])
+        xtest.fake_input(self.rootWindow, X.KeyRelease, controls[0])
+        self.localDisplay.sync()
+
+    def __release_if_let_go(self, keycode):
+        """
+        The XTEST keyboard keeps a restored key down after the user lets go, and it
+        would then ignore the next press of that key. Release it there.
+        """
+        if keycode in self.__restored_keycodes and \
+                not x11_key_state.is_physically_held(self.localDisplay, keycode):
+            xtest.fake_input(self.rootWindow, X.KeyRelease, keycode)
+            self.localDisplay.sync()
+            self.__restored_keycodes.discard(keycode)
+
+    @queue_method(queue)
     def handle_keypress(self, keyCode):
         focus = self.localDisplay.get_input_focus().focus
 
@@ -396,6 +446,7 @@ class XInterfaceBase(threading.Thread, AbstractMouseInterface):
         modifier = self.__decodeModifier(keyCode)
         if modifier is not None:
             self.mediator.handle_modifier_up(modifier)
+            self.__release_if_let_go(keyCode)
 
     @queue_method(queue)
     def grab_keyboard(self):
@@ -1420,7 +1471,12 @@ class AtSpiInterface(XInterfaceBase, AbstractSysInterface):
         return True
 
 
-from autokey.model.key import Key, MODIFIERS
+from autokey.model.key import Key, MODIFIERS, MAPPED_UNIVERSAL_MODIFIERS
+
+#  Modifiers that make the desktop or application open a menu when pressed and released on their own.
+MENU_MODIFIERS = frozenset(
+    modifier for universal in (Key.ALT, Key.SUPER, Key.HYPER, Key.META)
+    for modifier in [universal] + MAPPED_UNIVERSAL_MODIFIERS[universal])
 import autokey.configmanager.configmanager as cm
 
 XK.load_keysym_group('xkb')

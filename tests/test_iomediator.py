@@ -511,3 +511,16 @@ def test_uinput_taps_ctrl_before_releasing_a_held_meta_key(held, expected):
 
     events = [c.args[1:] for c in interface.ui.write.call_args_list if c.args[0] == e.EV_KEY]
     assert events == [(getattr(e, name), value) for name, value in expected]
+
+
+@pytest.mark.parametrize("released, restored", [
+    [[], False],
+    [[autokey.model.key.Key.LEFTALT], True],
+])
+def test_reapply_modifiers_leaves_the_decision_to_the_interface(released, restored):
+    mediator = unittest.mock.MagicMock()
+    mediator.releasedModifiers = list(released)
+
+    IoMediator._reapply_modifiers(mediator)
+
+    assert_that(mediator.interface.restore_modifiers.called, is_(restored))

@@ -68,6 +68,8 @@ class IoMediator(threading.Thread):
         self.modifiers = {}
         for key in MODIFIERS:
             self.modifiers[key]=False
+        #  Modifiers released by _clear_modifiers() for the string being sent.
+        self.releasedModifiers = []
 
         # self.interfaceType="uinput"
         session_type = common.SESSION_TYPE
@@ -393,15 +395,12 @@ class IoMediator(threading.Thread):
             self.release_key(modifier)
 
     def _reapply_modifiers(self):
-        # Deliberately does not press anything (#1226).
-        #
-        # press_key() is a real XTEST press. If the user let go of the modifier
-        # while the expansion was typing, re-pressing it leaves it down with no
-        # physical release to follow, and it sticks until the user presses and
-        # releases it by hand. Before 2ad54f5 this re-press was an XSendEvent,
-        # which never reached the server, so not restoring is what every released
-        # version has in effect done. The cost is that a modifier the user is
-        # still holding stays logically up until they press it again.
+        # Never press a released modifier blindly (#1226). press_key() is a real
+        # XTEST press: if the user let go while the expansion was typing, the key
+        # would stay down with no physical release to follow. Only the interface
+        # can tell whether the key is still held, so leave it to decide.
+        if self.releasedModifiers:
+            self.interface.restore_modifiers(self.releasedModifiers)
         self.releasedModifiers = []
 
     def _get_modifiers_on(self):

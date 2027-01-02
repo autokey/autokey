@@ -51,6 +51,12 @@ class AbstractSysInterface(ABC, metaclass=ABCMeta):
         Called before AutoKey releases modifiers the user is holding.
         """
 
+    def restore_modifiers(self, modifiers):
+        """
+        Called after sending, with the modifiers AutoKey released beforehand. An
+        interface that can tell which are still physically held may press those again.
+        """
+
     # @abstractmethod
     # def look_up_key_string(self, key_code, shifted, num_lock, modifiers):
     #     return
