@@ -214,9 +214,33 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
         "<backspace>": "KEY_BACKSPACE",
 
 
+        "<left_super>": "KEY_LEFTMETA", "<right_super>": "KEY_RIGHTMETA",
+
+        "<alt_gr>": "KEY_RIGHTALT",
+
+        # lock keys; there is only one of each on a keyboard
+        "<capslock>": "KEY_CAPSLOCK", "<left_capslock>": "KEY_CAPSLOCK", "<right_capslock>": "KEY_CAPSLOCK",
+        "<numlock>": "KEY_NUMLOCK", "<left_numlock>": "KEY_NUMLOCK", "<right_numlock>": "KEY_NUMLOCK",
+
         "<enter>": "KEY_ENTER", "\n": "KEY_ENTER",
         "<tab>": "KEY_TAB", "\t": "KEY_TAB",
-        "<escape>": "KEY_ESCAPE"
+        "<escape>": "KEY_ESC",
+        "<insert>": "KEY_INSERT", "<delete>": "KEY_DELETE",
+        "<scroll_lock>": "KEY_SCROLLLOCK", "<pause>": "KEY_PAUSE",
+        "<print_screen>": "KEY_SYSRQ",
+        #  The X11 "Menu" key is KEY_COMPOSE to evdev; KEY_MENU is a different key.
+        "<menu>": "KEY_COMPOSE",
+
+        # evdev has no codes above F24
+        **{"<f{}>".format(n): "KEY_F{}".format(n) for n in range(1, 25)},
+
+        # numpad; as on X11, these type digits while NumLock is on
+        "<np_insert>": "KEY_KP0", "<np_end>": "KEY_KP1", "<np_down>": "KEY_KP2",
+        "<np_page_down>": "KEY_KP3", "<np_left>": "KEY_KP4", "<np_5>": "KEY_KP5",
+        "<np_right>": "KEY_KP6", "<np_home>": "KEY_KP7", "<np_up>": "KEY_KP8",
+        "<np_page_up>": "KEY_KP9", "<np_delete>": "KEY_KPDOT",
+        "<np_divide>": "KEY_KPSLASH", "<np_multiply>": "KEY_KPASTERISK",
+        "<np_add>": "KEY_KPPLUS", "<np_subtract>": "KEY_KPMINUS",
     }
 
     """
@@ -257,19 +281,14 @@ class UInputInterface(threading.Thread, MouseReadInterface, AbstractSysInterface
         "KEY_TAB": Key.TAB,
 
         "KEY_ESC": Key.ESCAPE,
+        "KEY_INSERT": Key.INSERT,
+        "KEY_DELETE": Key.DELETE,
+        "KEY_SCROLLLOCK": Key.SCROLL_LOCK,
+        "KEY_PAUSE": Key.PAUSE,
+        "KEY_SYSRQ": Key.PRINT_SCREEN,
+        "KEY_COMPOSE": Key.MENU,
 
-        "KEY_F1": Key.F1,
-        "KEY_F2": Key.F2,
-        "KEY_F3": Key.F3,
-        "KEY_F4": Key.F4,
-        "KEY_F5": Key.F5,
-        "KEY_F6": Key.F6,
-        "KEY_F7": Key.F7,
-        "KEY_F8": Key.F8,
-        "KEY_F9": Key.F9,
-        "KEY_F10": Key.F10,
-        "KEY_F11": Key.F11,
-        "KEY_F12": Key.F12,
+        **{"KEY_F{}".format(n): Key("<f{}>".format(n)) for n in range(1, 25)},
 
     }
 
